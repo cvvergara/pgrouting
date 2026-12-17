@@ -173,18 +173,10 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
 graph::PgrCostFlowGraph
 PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     std::vector<CostFlow_t> flow_edges;
-    std::set<int64_t> sources;
-    std::set<int64_t> targets;
+    graph::PgrCostFlowGraph::FlowCapacities sources;
+    graph::PgrCostFlowGraph::FlowCapacities targets;
 
-    /* Flow ids are original graph descriptors; auxiliary ids follow them.
-     */
-    int64_t superSource = static_cast<int64_t>(total_vertices);
-    int64_t superTarget = superSource + 1;
-
-    sources.insert(superSource);
-    targets.insert(superTarget);
-
-    flow_edges.reserve(originalEdges.size() + deg.size());
+    flow_edges.reserve(originalEdges.size());
 
     /* Real graph edges become flow edges:
      * flow on one of them means that edge must be traversed twice.
@@ -202,30 +194,18 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     }
 
     /* Degree balance:
-     * deficit vertices receive flow from superSource,
-     * surplus vertices send flow to superTarget.
-     * The capacities bound the flow to the total imbalance.
+     * deficit vertices are flow sources with capacity -balance,
+     * surplus vertices are flow sinks with capacity balance.
      */
     totalDeg = 0;
     for (const auto &d : deg) {
         int balance = d.second;
-        if (balance == 0) continue;
-        if (balance > 0) totalDeg += balance;
-
-        CostFlow_t edge = {};
-        edge.reverse_capacity = -1;
-        edge.reverse_cost = -1.0;
-        edge.cost = 0.0;
-        edge.capacity = std::abs(balance);
-        edge.edge_id = 0;
-        if (balance > 0) {
-            edge.source = as_flow_id(d.first);
-            edge.target = superTarget;
-        } else {
-            edge.source = superSource;
-            edge.target = as_flow_id(d.first);
+        if (balance < 0) {
+            sources[as_flow_id(d.first)] = -balance;
+        } else if (balance > 0) {
+            targets[as_flow_id(d.first)] = balance;
+            totalDeg += balance;
         }
-        flow_edges.push_back(edge);
     }
 
     return graph::PgrCostFlowGraph(flow_edges, sources, targets);
@@ -240,11 +220,7 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
 
     resultEdges = originalEdges;
     for (const auto &flow_t : addedEdges) {
-        /* Balance edges use ids outside the original descriptor range. */
-        if (flow_t.source < 0 || flow_t.target < 0
-                || flow_t.source >= static_cast<int64_t>(total_vertices)
-                || flow_t.target >= static_cast<int64_t>(total_vertices)) continue;
-
+        /* GetFlowEdges already excludes the internal super source and sink. */
         auto current_edge(std::make_pair(
                 static_cast<V>(flow_t.source),
                 static_cast<V>(flow_t.target)));
