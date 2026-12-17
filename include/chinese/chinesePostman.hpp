@@ -91,8 +91,6 @@ class PgrDirectedChPPGraph {
      const Graph *m_graph{nullptr};
      int64_t totalDeg{0};
      double totalCost{0};
-     int64_t superSource{0};
-     int64_t superTarget{0};
      V startIndex{0};
      double m_cost{0};
      size_t total_vertices{0};
@@ -178,6 +176,14 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     std::set<int64_t> sources;
     std::set<int64_t> targets;
 
+    /* Flow ids are original graph descriptors; auxiliary ids follow them.
+     */
+    int64_t superSource = static_cast<int64_t>(total_vertices);
+    int64_t superTarget = superSource + 1;
+
+    sources.insert(superSource);
+    targets.insert(superTarget);
+
     flow_edges.reserve(originalEdges.size() + deg.size());
 
     /* Real graph edges become flow edges:
@@ -195,15 +201,10 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
         flow_edges.push_back(edge);
     }
 
-    superSource = static_cast<int64_t>(total_vertices);
-    superTarget = static_cast<int64_t>(total_vertices) + 1;
-
-    sources.insert(superSource);
-    targets.insert(superTarget);
-
-    /* Balance the vertices:
-     * surplus vertices send flow to superTarget,
-     * deficit vertices receive flow from superSource.
+    /* Degree balance:
+     * deficit vertices receive flow from superSource,
+     * surplus vertices send flow to superTarget.
+     * The capacities bound the flow to the total imbalance.
      */
     totalDeg = 0;
     for (const auto &d : deg) {
@@ -238,9 +239,11 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
     if (m_cost == -1) return;
 
     resultEdges = originalEdges;
-    for (auto flow_t : addedEdges) {
-        if (flow_t.source == superSource || flow_t.source == superTarget
-                || flow_t.target == superSource || flow_t.target == superTarget) continue;
+    for (const auto &flow_t : addedEdges) {
+        /* Balance edges use ids outside the original descriptor range. */
+        if (flow_t.source < 0 || flow_t.target < 0
+                || flow_t.source >= static_cast<int64_t>(total_vertices)
+                || flow_t.target >= static_cast<int64_t>(total_vertices)) continue;
 
         auto current_edge(std::make_pair(
                 static_cast<V>(flow_t.source),
@@ -248,8 +251,8 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
         auto it = edgeToIdx.find(current_edge);
         if (it == edgeToIdx.end()) continue;
         E e = it->second;
-        /* adding edges that need to be traversed twice */
-        while (flow_t.flow--) resultEdges.push_back(e);
+        /* adding the extra traversals indicated by the flow */
+        for (int64_t i = 0; i < flow_t.flow; ++i) resultEdges.push_back(e);
     }
 
     pgassert(pathStack.empty());
