@@ -332,6 +332,13 @@ class Pgr_base_graph {
          }
      }
 
+     template <typename T>
+     void insert_only_positive_edges(const std::vector<T> &edges) {
+         for (const auto &edge : edges) {
+             graph_add_only_positive_edge(edge);
+         }
+     }
+
      /** @brief Inserts the vertices first, then the edges
        The vertices are inserted so they get the lowest vertex indexes.
        @param edges
@@ -886,6 +893,37 @@ class Pgr_base_graph {
 
              graph[e].cost = edge.reverse_cost;
              graph[e].id = normal? edge.id : -edge.id;
+         }
+     }
+
+     template <typename T> void graph_add_only_positive_edge(const T &edge) {
+         bool inserted = false;
+         E e;
+         if ((edge.cost <= 0) && (edge.reverse_cost <= 0)) return;
+
+         /*
+          * true: for source
+          * false: for target
+          */
+         auto vm_s = get_V(T_V(edge, true));
+         auto vm_t = get_V(T_V(edge, false));
+
+         pgassert(vertices_map.find(edge.source) != vertices_map.end());
+         pgassert(vertices_map.find(edge.target) != vertices_map.end());
+         if (edge.cost > 0) {
+             boost::tie(e, inserted) =
+                 boost::add_edge(vm_s, vm_t, graph);
+             graph[e].cost = edge.cost;
+             graph[e].id = edge.id;
+         }
+
+         if (edge.reverse_cost > 0
+                 && (m_is_directed || (!m_is_directed && edge.cost != edge.reverse_cost))) {
+             boost::tie(e, inserted) =
+                 boost::add_edge(vm_t, vm_s, graph);
+
+             graph[e].cost = edge.reverse_cost;
+             graph[e].id = edge.id;
          }
      }
 

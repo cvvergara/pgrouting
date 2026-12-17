@@ -79,21 +79,9 @@ pgr_do_directedChPP(
         }
         hint = nullptr;
 
-        auto filtered = edges;
-        filtered.clear();
-        filtered.reserve(edges.size());
-        for (const auto &edge : edges) {
-            if (edge.cost > 0 || edge.reverse_cost > 0) {
-                auto e = edge;
-                if (e.cost <= 0) e.cost = -1;
-                if (e.reverse_cost <= 0) e.reverse_cost = -1;
-                filtered.push_back(e);
-            }
-        }
-
         using pgrouting::DirectedGraph;
         DirectedGraph mydigraph;
-        mydigraph.insert_edges(filtered);
+        mydigraph.insert_only_positive_edges(edges);
 
         pgrouting::graph::PgrDirectedChPPGraph digraph(mydigraph, edges.front().source);
 
