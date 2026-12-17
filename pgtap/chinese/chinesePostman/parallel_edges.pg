@@ -1,0 +1,50 @@
+/* :file: This file is part of the pgRouting project.
+:copyright: Copyright (c) 2026 pgRouting developers
+:license: Creative Commons Attribution-Share Alike 3.0 https://creativecommons.org/licenses/by-sa/3.0 */
+
+BEGIN;
+
+CREATE TABLE edges_parallel (
+    id BIGINT,
+    source BIGINT,
+    target BIGINT,
+    cost FLOAT,
+    reverse_cost FLOAT
+);
+
+/* Two parallel edges on each direction:
+ * 1 -> 2 (cost 1), 1 -> 2 (cost 2)
+ * 2 -> 1 (cost 1), 2 -> 1 (cost 2)
+ * The degrees are balanced, so no extra traversal is needed
+ * and the circuit has to use the four edges.
+ */
+INSERT INTO edges_parallel (id, source, target, cost, reverse_cost) VALUES
+(1, 1, 2, 1, -1),
+(2, 1, 2, 2, -1),
+(3, 2, 1, 1, -1),
+(4, 2, 1, 2, -1);
+
+SELECT plan(3);
+
+SELECT is(
+    (SELECT pgr_chinesePostmanCost(
+        'SELECT id, source, target, cost, reverse_cost FROM edges_parallel')),
+    6.0::FLOAT,
+    'Total cost is the sum of the four parallel edges');
+
+SELECT set_eq(
+    $$SELECT edge FROM pgr_chinesePostman(
+          'SELECT id, source, target, cost, reverse_cost FROM edges_parallel')
+      WHERE edge <> -1$$,
+    $$VALUES (1), (2), (3), (4)$$,
+    'The circuit traverses every parallel edge');
+
+SELECT is(
+    (SELECT agg_cost FROM pgr_chinesePostman(
+        'SELECT id, source, target, cost, reverse_cost FROM edges_parallel')
+     ORDER BY seq DESC LIMIT 1),
+    6.0::FLOAT,
+    'The path agg_cost matches the total cost');
+
+SELECT * FROM finish();
+ROLLBACK;
