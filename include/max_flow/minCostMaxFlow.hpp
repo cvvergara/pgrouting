@@ -69,10 +69,17 @@ class PgrCostFlowGraph {
 
      PgrCostFlowGraph() = delete;
 
+     using FlowCapacities = std::map<int64_t, int64_t>;
+
      PgrCostFlowGraph(
              const std::vector<CostFlow_t> &edges,
              const std::set<int64_t> &source_vertices,
              const std::set<int64_t> &sink_vertices);
+
+     PgrCostFlowGraph(
+             const std::vector<CostFlow_t>&,
+             const FlowCapacities&,
+             const FlowCapacities&);
 
      int64_t GetMaxFlow() const;
 
@@ -91,10 +98,8 @@ class PgrCostFlowGraph {
          return eToId.find(e) == eToId.end()? -1 : eToId.at(e);
      }
 
-     void SetSupersource(
-             const std::set<int64_t> &source_vertices);
-     void SetSupersink(
-             const std::set<int64_t> &sink_vertices);
+     void SetSupersource(const FlowCapacities &);
+     void SetSupersink(const FlowCapacities &);
 
      E AddEdge(V v, V w, double wei, double cap);
 
@@ -107,10 +112,11 @@ class PgrCostFlowGraph {
      template <typename T>
      void AddVertices(
              const T &edges,
-             const std::set<int64_t> &source_vertices,
-             const std::set<int64_t> &sink_vertices) {
-         std::set<int64_t> vertices(source_vertices);
-         vertices.insert(sink_vertices.begin(), sink_vertices.end());
+             const FlowCapacities &source_capacities,
+             const FlowCapacities &sink_capacities) {
+         std::set<int64_t> vertices;
+         for (const auto &source : source_capacities) vertices.insert(source.first);
+         for (const auto &sink : sink_capacities) vertices.insert(sink.first);
 
          for (const auto e : edges) {
              vertices.insert(e.source);
@@ -123,9 +129,14 @@ class PgrCostFlowGraph {
              vToId.insert(std::pair<V, int64_t>(v, id));
          }
 
-         SetSupersource(source_vertices);
-         SetSupersink(sink_vertices);
+         SetSupersource(source_capacities);
+         SetSupersink(sink_capacities);
      }
+
+     void Init(
+             const std::vector<CostFlow_t>&,
+             const FlowCapacities&,
+             const FlowCapacities&);
 
  private:
      CostFlowGraph graph;

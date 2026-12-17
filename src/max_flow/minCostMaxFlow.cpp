@@ -39,7 +39,29 @@ PgrCostFlowGraph::PgrCostFlowGraph(
         const std::vector<CostFlow_t> &edges,
         const std::set<int64_t> &sourceVertices,
         const std::set<int64_t> &sinkVertices) {
-    AddVertices(edges, sourceVertices, sinkVertices);
+    FlowCapacities sources;
+    FlowCapacities sinks;
+    for (const auto source : sourceVertices) {
+        sources[source] = (std::numeric_limits<int32_t>::max)();
+    }
+    for (const auto sink : sinkVertices) {
+        sinks[sink] = (std::numeric_limits<int32_t>::max)();
+    }
+    Init(edges, sources, sinks);
+}
+
+PgrCostFlowGraph::PgrCostFlowGraph(
+        const std::vector<CostFlow_t> &edges,
+        const FlowCapacities &source_capacities,
+        const FlowCapacities &sink_capacities) {
+    Init(edges, source_capacities, sink_capacities);
+}
+
+void PgrCostFlowGraph::Init(
+        const std::vector<CostFlow_t> &edges,
+        const FlowCapacities &source_capacities,
+        const FlowCapacities &sink_capacities) {
+    AddVertices(edges, source_capacities, sink_capacities);
 
     capacity = get(boost::edge_capacity, graph);
     weight = get(boost::edge_weight, graph);
@@ -99,27 +121,24 @@ void PgrCostFlowGraph::InsertEdges(
 }
 
 void PgrCostFlowGraph::SetSupersource(
-        const std::set<int64_t> &sourceVertices) {
+        const FlowCapacities &source_capacities) {
     supersource = add_vertex(graph);
-    for (int64_t source_id : sourceVertices) {
-        PgrCostFlowGraph::V source = GetBoostVertex(source_id);
-        PgrCostFlowGraph::E e, eRev;
-        e = AddEdge(supersource, source,
-                     0, (std::numeric_limits<int32_t>::max)());
-        eRev = AddEdge(source, supersource, 0, 0);
+    for (const auto &source : source_capacities) {
+        auto source_vertex = GetBoostVertex(source.first);
+        auto e = AddEdge(supersource, source_vertex, 0, static_cast<double>(source.second));
+        auto eRev = AddEdge(source_vertex, supersource, 0, 0);
         rev[e] = eRev;
         rev[eRev] = e;
     }
 }
 
 void PgrCostFlowGraph::SetSupersink(
-        const std::set<int64_t> &sinkVertices) {
+        const FlowCapacities &sink_capacities) {
     supersink = add_vertex(graph);
-    for (int64_t sink_id : sinkVertices) {
-        PgrCostFlowGraph::V sink = GetBoostVertex(sink_id);
-        PgrCostFlowGraph::E e, eRev;
-        e = AddEdge(sink, supersink, 0, (std::numeric_limits<int32_t>::max)());
-        eRev = AddEdge(supersink, sink, 0, 0);
+    for (const auto &sink : sink_capacities) {
+        auto sink_vertex = GetBoostVertex(sink.first);
+        auto e = AddEdge(sink_vertex, supersink, 0, static_cast<double>(sink.second));
+        auto eRev = AddEdge(supersink, sink_vertex, 0, 0);
         rev[e] = eRev;
         rev[eRev] = e;
     }
