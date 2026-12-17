@@ -113,11 +113,6 @@ class PgrDirectedChPPGraph {
 
      std::stack<V> pathStack;
      std::vector<Path_rt> resultPath;
-
-     /* for the flow graph */
-     std::vector<CostFlow_t> edges;
-     std::set<int64_t> sources;
-     std::set<int64_t> targets;
 };
 
 PgrDirectedChPPGraph::~PgrDirectedChPPGraph() {
@@ -131,8 +126,7 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
     edgeToIdx(), originalEdges(),
     resultGraph(), edgeVisited(),
     vertexVisited(),
-    pathStack(), resultPath(),
-    edges(), sources(), targets() {
+    pathStack(), resultPath() {
     pgassert(pathStack.empty());
     pgassert(originalEdges.empty());
 
@@ -158,16 +152,6 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         } else if (cost(it->second) > cost(e)) {
             it->second = e;
         }
-
-        CostFlow_t edge{};
-        edge.edge_id = edge_id(e);
-        edge.reverse_capacity = -1;
-        edge.reverse_cost = -1.0;
-        edge.source = as_flow_id(source(e));
-        edge.target = as_flow_id(target(e));
-        edge.capacity = (std::numeric_limits<int32_t>::max)();
-        edge.cost = cost(e);
-        edges.push_back(edge);
     }
 
     if (deg.empty()) {
@@ -190,6 +174,23 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
 
 graph::PgrCostFlowGraph
 PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
+    std::vector<CostFlow_t> flow_edges;
+    std::set<int64_t> sources;
+    std::set<int64_t> targets;
+
+    flow_edges.reserve(originalEdges.size() + deg.size());
+    for (const auto e : originalEdges) {
+        CostFlow_t edge{};
+        edge.edge_id = edge_id(e);
+        edge.reverse_capacity = -1;
+        edge.reverse_cost = -1.0;
+        edge.source = as_flow_id(source(e));
+        edge.target = as_flow_id(target(e));
+        edge.capacity = (std::numeric_limits<int32_t>::max)();
+        edge.cost = cost(e);
+        flow_edges.push_back(edge);
+    }
+
     superSource = static_cast<int64_t>(total_vertices);
     superTarget = static_cast<int64_t>(total_vertices) + 1;
 
@@ -215,10 +216,10 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
             edge.source = superSource;
             edge.target = as_flow_id(d.first);
         }
-        edges.push_back(edge);
+        flow_edges.push_back(edge);
     }
 
-    return graph::PgrCostFlowGraph(edges, sources, targets);
+    return graph::PgrCostFlowGraph(flow_edges, sources, targets);
 }
 
 
