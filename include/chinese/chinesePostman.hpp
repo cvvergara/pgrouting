@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #define INCLUDE_CHINESE_CHINESEPOSTMAN_HPP_
 #pragma once
 
+#include <algorithm>
 #include <map>
 #include <vector>
 #include <utility>
@@ -50,8 +51,12 @@ namespace pgrouting {
 namespace graph {
 
 class PgrDirectedChPPGraph {
+    using Graph = pgrouting::DirectedGraph;
+    using V = Graph::V;
+    using E = Graph::E;
+
  public:
-     explicit PgrDirectedChPPGraph(const pgrouting::DirectedGraph&, int64_t);
+     explicit PgrDirectedChPPGraph(const Graph&, int64_t);
 
      double DirectedChPP() const {
          return m_cost;
@@ -69,36 +74,43 @@ class PgrDirectedChPPGraph {
       PgrDirectedChPPGraph& operator=(PgrDirectedChPPGraph&&) = delete;
 
  private:
-     bool EulerCircuitDFS(int64_t p);
+     bool EulerCircuitDFS(V v);
      void BuildResultGraph();
      void BuildResultPath();
      void setPathEdges(graph::PgrCostFlowGraph &flowGraph);
 
+     int64_t as_flow_id(V v) const { return static_cast<int64_t>(v); }
+     int64_t node_id(V v) const { return (*m_graph)[v].id; }
+     double cost(E e) const { return (*m_graph)[e].cost; }
+     int64_t edge_id(E e) const { return (*m_graph)[e].id; }
+     V source(E e) const { return m_graph->source(e); }
+     V target(E e) const { return m_graph->target(e); }
+
  private:
+     const Graph *m_graph{nullptr};
      int64_t totalDeg{0};
      double totalCost{0};
-     int64_t superSource, superTarget;
-     int64_t startPoint;
-     double m_cost;
+     int64_t superSource{0};
+     int64_t superTarget{0};
+     V startIndex{0};
+     double m_cost{0};
      size_t total_vertices{0};
 
-     /** (source, target) -> idx to originalEdges;
+     /** (source, target) -> cheapest BGL edge descriptor;
       * Only the one with the lower cost is kept
       */
-     std::map<std::pair<int64_t, int64_t>, const Edge_t*> edgeToIdx;
-     std::map<std::pair<int64_t, int64_t>,  // source, target
-              size_t> edgeToId;  // index in resultEdges
+     std::map<std::pair<V, V>, E> edgeToIdx;
 
-     std::vector<Edge_t> originalEdges;
-     std::vector<Edge_t> resultEdges;
+     /** BGL edge descriptors: originals and the ones traversed twice */
+     std::vector<E> originalEdges;
+     std::vector<E> resultEdges;
 
-     /** vector of vertex -> vector of edges **/
-     std::vector<std::pair<int64_t, std::vector<size_t>>> resultGraph;
-     std::map<int64_t, size_t> VToVecid;
+     /** vertex index -> indices into resultEdges */
+     std::vector<std::vector<size_t>> resultGraph;
      Identifiers<size_t> edgeVisited;
-     Identifiers<int64_t> vertexVisited;
+     Identifiers<V> vertexVisited;
 
-     std::stack<int64_t> pathStack;  // node stack
+     std::stack<V> pathStack;
      std::vector<Path_rt> resultPath;
 
      /* for the flow graph */
@@ -110,61 +122,50 @@ class PgrDirectedChPPGraph {
 PgrDirectedChPPGraph::~PgrDirectedChPPGraph() {
     edgeToIdx.clear();
 }
+
 PgrDirectedChPPGraph::PgrDirectedChPPGraph(
-        const pgrouting::DirectedGraph &graph,
+        const Graph &graph,
         int64_t start_vertex) :
+    m_graph(&graph),
     edgeToIdx(), originalEdges(),
-    resultGraph(), VToVecid(), edgeVisited(),
+    resultGraph(), edgeVisited(),
+    vertexVisited(),
     pathStack(), resultPath(),
     edges(), sources(), targets() {
     pgassert(pathStack.empty());
     pgassert(originalEdges.empty());
 
-    startPoint = start_vertex;
     total_vertices = boost::num_vertices(graph.graph);
+    startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
 
-    std::map<int64_t, int> deg;
+    std::map<V, int> deg;
     auto es = boost::edges(graph.graph);
     for (auto eit = es.first; eit != es.second; ++eit) {
-        const auto &ge = graph[*eit];
-        if (ge.cost <= 0) continue;
+        E e = *eit;
+        if (cost(e) <= 0) continue;
 
-        Edge_t edge;
-        edge.id = ge.id;
-        edge.source = graph[graph.source(*eit)].id;
-        edge.target = graph[graph.target(*eit)].id;
-        edge.cost = ge.cost;
-        edge.reverse_cost = -1.0;
+        totalCost += cost(e);
+        originalEdges.push_back(e);
 
-        totalCost += edge.cost;
-        originalEdges.push_back(edge);
+        deg[source(e)]++;
+        deg[target(e)]--;
 
-        /* has out going edge */
-        deg[edge.source]++;
-        /* has out incoming edge */
-        deg[edge.target]--;
-    }
-
-    for (const auto &e : originalEdges) {
-        pgassert(e.cost > 0);
-
-        auto current_edge(std::make_pair(e.source, e.target));
-        if (edgeToIdx.find(current_edge) == edgeToIdx.end()) {
-            edgeToIdx[current_edge] = &e;
-        } else {
-            if (edgeToIdx[current_edge]->cost > e.cost) {
-                edgeToIdx[current_edge] = &e;
-            }
+        auto current_edge(std::make_pair(source(e), target(e)));
+        auto it = edgeToIdx.find(current_edge);
+        if (it == edgeToIdx.end()) {
+            edgeToIdx[current_edge] = e;
+        } else if (cost(it->second) > cost(e)) {
+            it->second = e;
         }
 
         CostFlow_t edge{};
-        edge.edge_id = e.id;
+        edge.edge_id = edge_id(e);
         edge.reverse_capacity = -1;
         edge.reverse_cost = -1.0;
-        edge.source = e.source;
-        edge.target = e.target;
+        edge.source = as_flow_id(source(e));
+        edge.target = as_flow_id(target(e));
         edge.capacity = (std::numeric_limits<int32_t>::max)();
-        edge.cost = e.cost;
+        edge.cost = cost(e);
         edges.push_back(edge);
     }
 
@@ -173,31 +174,30 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         return;
     }
 
-    superSource = deg.rbegin()->first + 1;
-    superTarget = deg.rbegin()->first + 2;
+    superSource = static_cast<int64_t>(total_vertices);
+    superTarget = static_cast<int64_t>(total_vertices) + 1;
 
     sources.insert(superSource);
     targets.insert(superTarget);
 
-    // build full edges
-    std::map<int64_t, int>::iterator iter;
     totalDeg = 0;
-    for (iter = deg.begin(); iter != deg.end(); ++iter) {
-        int64_t p = iter->first;
-        int d = iter->second;
-        if (d == 0) continue;
-        if (d > 0) totalDeg += d;
+    for (const auto &d : deg) {
+        int balance = d.second;
+        if (balance == 0) continue;
+        if (balance > 0) totalDeg += balance;
+
         CostFlow_t edge = {};
         edge.reverse_capacity = -1;
         edge.reverse_cost = -1.0;
         edge.cost = 0.0;
-        edge.capacity = std::abs(d);
+        edge.capacity = std::abs(balance);
         edge.edge_id = 0;
-        if (d > 0) {
-            edge.source = p, edge.target = superTarget;
-        }
-        if (d < 0) {
-            edge.source = superSource, edge.target = p;
+        if (balance > 0) {
+            edge.source = as_flow_id(d.first);
+            edge.target = superTarget;
+        } else {
+            edge.source = superSource;
+            edge.target = as_flow_id(d.first);
         }
         edges.push_back(edge);
     }
@@ -228,13 +228,17 @@ PgrDirectedChPPGraph::setPathEdges(graph::PgrCostFlowGraph &flowGraph) {
         std::vector<Flow_t> addedEdges = flowGraph.GetFlowEdges();
         resultEdges = originalEdges;
         for (auto &flow_t : addedEdges) {
-            if (flow_t.source != superSource && flow_t.source != superTarget
-                    && flow_t.target != superSource && flow_t.target != superTarget) {
-                auto current_edge(std::make_pair(flow_t.source, flow_t.target));
-                Edge_t newEdge = *edgeToIdx[current_edge];
-                /* adding edges that need to be traversed twice */
-                while (flow_t.flow--) resultEdges.push_back(newEdge);
-            }
+            if (flow_t.source == superSource || flow_t.source == superTarget
+                    || flow_t.target == superSource || flow_t.target == superTarget) continue;
+
+            auto current_edge(std::make_pair(
+                    static_cast<V>(flow_t.source),
+                    static_cast<V>(flow_t.target)));
+            auto it = edgeToIdx.find(current_edge);
+            if (it == edgeToIdx.end()) continue;
+            E e = it->second;
+            /* adding edges that need to be traversed twice */
+            while (flow_t.flow--) resultEdges.push_back(e);
         }
     } catch (...) {
         resultPath.clear();
@@ -247,8 +251,7 @@ PgrDirectedChPPGraph::setPathEdges(graph::PgrCostFlowGraph &flowGraph) {
     pgassert(pathStack.empty());
     pgassert(edgeVisited.empty());
 
-
-    EulerCircuitDFS(startPoint);
+    EulerCircuitDFS(startIndex);
 
     if (vertexVisited.size() != total_vertices) {
         resultPath.clear();
@@ -257,9 +260,6 @@ PgrDirectedChPPGraph::setPathEdges(graph::PgrCostFlowGraph &flowGraph) {
     pgassert(!pathStack.empty());
 
     BuildResultPath();
-
-
-    return;
 }
 
 void
@@ -267,18 +267,21 @@ PgrDirectedChPPGraph::BuildResultPath() {
     if (pathStack.empty()) return;
     pgassert(resultPath.empty());
 
-    int64_t preNode = pathStack.top();
+    V preNode = pathStack.top();
     pathStack.pop();
 
     Path_rt newElement = {};
     while (!pathStack.empty()) {
-        int64_t nowNode = pathStack.top();
+        V nowNode = pathStack.top();
         pathStack.pop();
 
-        auto edge_t = *edgeToIdx[std::make_pair(preNode, nowNode)];
-        newElement.node = edge_t.source;
-        newElement.edge = edge_t.id;
-        newElement.cost = edge_t.cost;
+        auto it = edgeToIdx.find(std::make_pair(preNode, nowNode));
+        if (it == edgeToIdx.end()) continue;
+        E e = it->second;
+
+        newElement.node = node_id(source(e));
+        newElement.edge = edge_id(e);
+        newElement.cost = cost(e);
         if (resultPath.empty()) {
             /* adding the first row because is a cycle */
             newElement.agg_cost = 0.0;
@@ -288,7 +291,7 @@ PgrDirectedChPPGraph::BuildResultPath() {
         resultPath.push_back(newElement);
         preNode = nowNode;
     }
-    newElement.node = preNode;
+    newElement.node = node_id(preNode);
     newElement.edge = -1;
     newElement.cost = 0;
     if (resultPath.empty()) {
@@ -304,11 +307,11 @@ PgrDirectedChPPGraph::BuildResultPath() {
 // TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
 // Implement DFS without BGL for now
 bool
-PgrDirectedChPPGraph::EulerCircuitDFS(int64_t vertex) {
-    for (const auto e : resultGraph[VToVecid[vertex]].second) {
+PgrDirectedChPPGraph::EulerCircuitDFS(V vertex) {
+    for (const auto e : resultGraph[static_cast<size_t>(vertex)]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
-            EulerCircuitDFS(resultEdges[e].target);
+            EulerCircuitDFS(target(resultEdges[e]));
         }
     }
     pathStack.push(vertex);
@@ -319,18 +322,11 @@ PgrDirectedChPPGraph::EulerCircuitDFS(int64_t vertex) {
 void
 PgrDirectedChPPGraph::BuildResultGraph() {
     pgassert(resultGraph.empty());
-    pgassert(VToVecid.empty());
     resultGraph.clear();
-    VToVecid.clear();
+    resultGraph.resize(total_vertices);
     size_t e_id(0);
-    for (const auto &edge_t : resultEdges) {
-        if (VToVecid.find(edge_t.source) == VToVecid.end()) {
-            VToVecid[edge_t.source] = resultGraph.size();
-            resultGraph.resize(resultGraph.size() + 1);
-        }
-        size_t vid = VToVecid[edge_t.source];
-        resultGraph[vid].second.push_back(e_id);
-        resultGraph[vid].first = edge_t.source;
+    for (const auto e : resultEdges) {
+        resultGraph[static_cast<size_t>(source(e))].push_back(e_id);
         ++e_id;
     }
 }
