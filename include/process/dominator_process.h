@@ -1,13 +1,12 @@
 /*PGR-GNU*****************************************************************
-File: lengauerTarjanDominatorTree_driver.h
+File: dominator_process.h
 
-Generated with Template by:
-Copyright (c) 2013-2026 pgRouting developers
+Copyright (c) 2007-2026 pgRouting developers
 Mail: project@pgrouting.org
 
-Function's developer:
-Copyright (c) 2020 Prakash Tiwari
-Mail: 85prakash2017@gmail.com
+Design of one process & driver file by
+Copyright (c) 2025 Celia Virginia Vergara Castillo
+Mail: vicky at erosion.dev
 
 ------
 
@@ -27,37 +26,35 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
  ********************************************************************PGR-GNU*/
 
-#ifndef INCLUDE_DRIVERS_DOMINATOR_LENGAUERTARJANDOMINATORTREE_DRIVER_H_
-#define INCLUDE_DRIVERS_DOMINATOR_LENGAUERTARJANDOMINATORTREE_DRIVER_H_
+#ifndef INCLUDE_PROCESS_DOMINATOR_PROCESS_H_
+#define INCLUDE_PROCESS_DOMINATOR_PROCESS_H_
 #pragma once
 
 #ifdef __cplusplus
-#   include <cstdint>
-#   include <cstddef>
+#include <cstddef>
+#include <cstdint>
 using II_t_rt = struct II_t_rt;
 #else
-#   include <stddef.h>
-#   include <stdint.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdbool.h>
 typedef struct II_t_rt II_t_rt;
 #endif
 
-
+#include "c_common/enums.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void pgr_do_LTDTree(
+void pgr_process_dominator(
         const char*,
-
         int64_t,
-
-        II_t_rt**, size_t*,
-        char**, char**, char**);
-
+        enum Which,
+        II_t_rt**, size_t*);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif  // INCLUDE_DRIVERS_DOMINATOR_LENGAUERTARJANDOMINATORTREE_DRIVER_H_
+#endif  // INCLUDE_PROCESS_DOMINATOR_PROCESS_H_
