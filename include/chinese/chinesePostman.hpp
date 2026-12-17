@@ -77,7 +77,7 @@ class PgrDirectedChPPGraph {
      bool EulerCircuitDFS(V v);
      void BuildResultGraph();
      void BuildResultPath();
-     void setPathEdges(graph::PgrCostFlowGraph &flowGraph);
+     void setPathEdges(const std::vector<Flow_t> &addedEdges);
      graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
 
      int64_t as_flow_id(V v) const { return static_cast<int64_t>(v); }
@@ -175,17 +175,17 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         return;
     }
 
-    auto flowGraph = buildFlowGraph(deg);
     pgassert(pathStack.empty());
     try {
-        pgrouting::graph::PgrCostFlowGraph digraph1(edges, sources, targets);
-        auto minAddedCost = digraph1.MinCostMaxFlow();
-        auto maxFlow = digraph1.GetMaxFlow();
+        auto flowGraph = buildFlowGraph(deg);
+        auto minAddedCost = flowGraph.MinCostMaxFlow();
+        auto maxFlow = flowGraph.GetMaxFlow();
         m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
+        setPathEdges(flowGraph.GetFlowEdges());
     } catch (...) {
         m_cost = -1;
+        resultPath.clear();
     }
-    setPathEdges(flowGraph);
 }
 
 graph::PgrCostFlowGraph
@@ -223,32 +223,24 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
 
 
 void
-PgrDirectedChPPGraph::setPathEdges(graph::PgrCostFlowGraph &flowGraph) {
+PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
     pgassert(pathStack.empty());
     resultPath.clear();
     if (m_cost == -1) return;
-    // catch new edges
-    try {
-        flowGraph.MinCostMaxFlow();
-        flowGraph.GetMaxFlow();
-        std::vector<Flow_t> addedEdges = flowGraph.GetFlowEdges();
-        resultEdges = originalEdges;
-        for (auto &flow_t : addedEdges) {
-            if (flow_t.source == superSource || flow_t.source == superTarget
-                    || flow_t.target == superSource || flow_t.target == superTarget) continue;
 
-            auto current_edge(std::make_pair(
-                    static_cast<V>(flow_t.source),
-                    static_cast<V>(flow_t.target)));
-            auto it = edgeToIdx.find(current_edge);
-            if (it == edgeToIdx.end()) continue;
-            E e = it->second;
-            /* adding edges that need to be traversed twice */
-            while (flow_t.flow--) resultEdges.push_back(e);
-        }
-    } catch (...) {
-        resultPath.clear();
-        return;
+    resultEdges = originalEdges;
+    for (auto flow_t : addedEdges) {
+        if (flow_t.source == superSource || flow_t.source == superTarget
+                || flow_t.target == superSource || flow_t.target == superTarget) continue;
+
+        auto current_edge(std::make_pair(
+                static_cast<V>(flow_t.source),
+                static_cast<V>(flow_t.target)));
+        auto it = edgeToIdx.find(current_edge);
+        if (it == edgeToIdx.end()) continue;
+        E e = it->second;
+        /* adding edges that need to be traversed twice */
+        while (flow_t.flow--) resultEdges.push_back(e);
     }
 
     pgassert(pathStack.empty());
