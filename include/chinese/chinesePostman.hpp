@@ -39,6 +39,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "max_flow/minCostMaxFlow.hpp"
 #include "c_types/path_rt.h"
+#include "cpp_common/base_graph.hpp"
 #include "cpp_common/edge_t.hpp"
 #include "c_types/flow_t.h"
 #include "cpp_common/assert.hpp"
@@ -50,7 +51,7 @@ namespace graph {
 
 class PgrDirectedChPPGraph {
  public:
-     explicit PgrDirectedChPPGraph(const std::vector<Edge_t>&);
+     explicit PgrDirectedChPPGraph(const pgrouting::DirectedGraph&, int64_t);
 
      double DirectedChPP() const {
          return m_cost;
@@ -109,47 +110,48 @@ class PgrDirectedChPPGraph {
 PgrDirectedChPPGraph::~PgrDirectedChPPGraph() {
     edgeToIdx.clear();
 }
-PgrDirectedChPPGraph::PgrDirectedChPPGraph(const std::vector<Edge_t> &dataEdges) :
+PgrDirectedChPPGraph::PgrDirectedChPPGraph(
+        const pgrouting::DirectedGraph &graph,
+        int64_t start_vertex) :
     vertices(),
     edgeToIdx(), originalEdges(),
     resultGraph(), VToVecid(), edgeVisited(),
     pathStack(), resultPath(),
     edges(), sources(), targets() {
     pgassert(pathStack.empty());
-
     pgassert(originalEdges.empty());
-    startPoint = dataEdges[0].source;
-    for (const auto e : dataEdges) {
-        if (e.cost > 0) {
-            auto edge = e;
-            edge.reverse_cost = -1.0;
-            totalCost += edge.cost;
-            originalEdges.push_back(edge);
-            vertices += e.source;
-            vertices += e.target;
-        }
-        if (e.reverse_cost > 0) {
-            auto edge = e;
-            std::swap(edge.source, edge.target);
-            std::swap(edge.cost, edge.reverse_cost);
-            edge.reverse_cost = -1.0;
-            totalCost += edge.cost;
-            originalEdges.push_back(edge);
-            vertices += e.source;
-            vertices += e.target;
-            pgassert(e.source == edge.target);
-            pgassert(e.target == edge.source);
-        }
+
+    startPoint = start_vertex;
+
+    auto vs = boost::vertices(graph.graph);
+    for (auto vi = vs.first; vi != vs.second; ++vi) {
+        vertices += graph[*vi].id;
     }
 
-    // calcu deg & build part of edges
     std::map<int64_t, int> deg;
+    auto es = boost::edges(graph.graph);
+    for (auto eit = es.first; eit != es.second; ++eit) {
+        const auto &ge = graph[*eit];
+        if (ge.cost <= 0) continue;
+
+        Edge_t edge;
+        edge.id = ge.id;
+        edge.source = graph[graph.source(*eit)].id;
+        edge.target = graph[graph.target(*eit)].id;
+        edge.cost = ge.cost;
+        edge.reverse_cost = -1.0;
+
+        totalCost += edge.cost;
+        originalEdges.push_back(edge);
+
+        /* has out going edge */
+        deg[edge.source]++;
+        /* has out incoming edge */
+        deg[edge.target]--;
+    }
+
     for (const auto &e : originalEdges) {
         pgassert(e.cost > 0);
-        /* has out going edge */
-        deg[e.source]++;
-        /* has out incoming edge */
-        deg[e.target]--;
 
         auto current_edge(std::make_pair(e.source, e.target));
         if (edgeToIdx.find(current_edge) == edgeToIdx.end()) {
@@ -169,6 +171,11 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(const std::vector<Edge_t> &dataEdges)
         edge.capacity = (std::numeric_limits<int32_t>::max)();
         edge.cost = e.cost;
         edges.push_back(edge);
+    }
+
+    if (deg.empty()) {
+        m_cost = -1;
+        return;
     }
 
     superSource = deg.rbegin()->first + 1;

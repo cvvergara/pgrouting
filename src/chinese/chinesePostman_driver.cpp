@@ -38,6 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 // work for only directed
 #include "cpp_common/pgdata_getters.hpp"
+#include "cpp_common/base_graph.hpp"
 #include "chinese/chinesePostman.hpp"
 
 #include "cpp_common/alloc.hpp"
@@ -78,11 +79,23 @@ pgr_do_directedChPP(
         }
         hint = nullptr;
 
+        auto filtered = edges;
+        filtered.clear();
+        filtered.reserve(edges.size());
+        for (const auto &edge : edges) {
+            if (edge.cost > 0 || edge.reverse_cost > 0) {
+                auto e = edge;
+                if (e.cost <= 0) e.cost = -1;
+                if (e.reverse_cost <= 0) e.reverse_cost = -1;
+                filtered.push_back(e);
+            }
+        }
+
         using pgrouting::DirectedGraph;
         DirectedGraph mydigraph;
-        mydigraph.insert_edges(edges);
+        mydigraph.insert_edges(filtered);
 
-        pgrouting::graph::PgrDirectedChPPGraph digraph(mydigraph);
+        pgrouting::graph::PgrDirectedChPPGraph digraph(mydigraph, edges.front().source);
 
         double minCost = std::numeric_limits<double>::quiet_NaN();
         minCost = digraph.DirectedChPP();
