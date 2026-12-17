@@ -78,7 +78,11 @@ pgr_do_directedChPP(
         }
         hint = nullptr;
 
-        pgrouting::graph::PgrDirectedChPPGraph digraph(edges);
+        using pgrouting::DirectedGraph;
+        DirectedGraph mydigraph;
+        mydigraph.insert_edges(edges);
+
+        pgrouting::graph::PgrDirectedChPPGraph digraph(mydigraph);
 
         double minCost = std::numeric_limits<double>::quiet_NaN();
         minCost = digraph.DirectedChPP();
