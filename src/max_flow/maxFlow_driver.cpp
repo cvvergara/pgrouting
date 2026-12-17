@@ -37,7 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "max_flow/maxflow.hpp"
 
-#include "c_types/flow_t.h"
+#include "c_types/flow_rt.h"
 #include "cpp_common/pgdata_getters.hpp"
 #include "cpp_common/utilities.hpp"
 #include "cpp_common/to_postgres.hpp"
@@ -54,7 +54,7 @@ do_maxFlow(
         ArrayType *ends,
 
         Which which,
-        Flow_t* &return_tuples, size_t &return_count,
+        Flow_rt* &return_tuples, size_t &return_count,
         std::ostringstream &log,
         std::ostringstream &notice,
         std::ostringstream &err) {

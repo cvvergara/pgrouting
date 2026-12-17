@@ -38,7 +38,7 @@ extern "C" {
 #include <string>
 #include <sstream>
 
-#include "c_types/flow_t.h"
+#include "c_types/flow_rt.h"
 #include "cpp_common/report_messages.hpp"
 #include "cpp_common/utilities.hpp"
 #include "cpp_common/assert.hpp"
@@ -53,7 +53,7 @@ void pgr_process_maxFlow(
         ArrayType *starts, ArrayType *ends,
 
         enum Which which,
-        Flow_t **result_tuples, size_t *result_count) {
+        Flow_rt **result_tuples, size_t *result_count) {
     pgassert(edges_sql);
     pgassert(!(*result_tuples));
     pgassert(*result_count == 0);

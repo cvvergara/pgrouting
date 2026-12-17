@@ -1,5 +1,5 @@
 /*PGR-GNU*****************************************************************
-File: flow_t.h
+File: flow_rt.h
 
 Copyright (c) 2015-2026 pgRouting developers
 Mail: project@pgrouting.org
@@ -26,8 +26,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  ********************************************************************PGR-GNU*/
 /*! @file */
 
-#ifndef INCLUDE_C_TYPES_FLOW_T_H_
-#define INCLUDE_C_TYPES_FLOW_T_H_
+#ifndef INCLUDE_C_TYPES_FLOW_RT_H_
+#define INCLUDE_C_TYPES_FLOW_RT_H_
 #pragma once
 
 /* for int64_t */
@@ -37,7 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #   include <stdint.h>
 #endif
 
-struct Flow_t {
+struct Flow_rt {
   int64_t edge;
   int64_t source;
   int64_t target;
@@ -47,4 +47,4 @@ struct Flow_t {
   double agg_cost;
 };
 
-#endif  // INCLUDE_C_TYPES_FLOW_T_H_
+#endif  // INCLUDE_C_TYPES_FLOW_RT_H_

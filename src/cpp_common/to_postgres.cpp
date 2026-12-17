@@ -35,7 +35,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "c_types/routes_t.h"
 #include "c_types/path_rt.h"
 #include "c_types/mst_rt.h"
-#include "c_types/flow_t.h"
+#include "c_types/flow_rt.h"
 
 #include "cpp_common/path.hpp"
 #include "cpp_common/alloc.hpp"
@@ -332,8 +332,8 @@ get_tuples(
 
 size_t
 get_tuples(
-        const std::vector<Flow_t> &results,
-        Flow_t* &tuples) {
+        const std::vector<Flow_rt> &results,
+        Flow_rt* &tuples) {
     pgassert(!tuples);
 
     auto count = results.size();

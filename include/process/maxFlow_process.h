@@ -34,13 +34,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #ifdef __cplusplus
 #include <cstddef>
 #include <cstdint>
-using Flow_t = struct Flow_t;
+using Flow_rt = struct Flow_rt;
 using ArrayType = struct ArrayType;
 #else
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
-typedef struct Flow_t Flow_t;
+typedef struct Flow_rt Flow_rt;
 typedef struct ArrayType ArrayType;
 #endif
 
@@ -55,7 +55,7 @@ void pgr_process_maxFlow(
         ArrayType*, ArrayType*,
 
         enum Which,
-        Flow_t**, size_t*);
+        Flow_rt**, size_t*);
 
 #ifdef __cplusplus
 }

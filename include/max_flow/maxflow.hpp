@@ -42,7 +42,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <boost/graph/edmonds_karp_max_flow.hpp>
 #include <boost/graph/boykov_kolmogorov_max_flow.hpp>
 
-#include "c_types/flow_t.h"
+#include "c_types/flow_rt.h"
 #include "cpp_common/edge_t.hpp"
 #include "c_common/enums.h"
 #include "c_types/path_rt.h"
@@ -120,7 +120,7 @@ class PgrFlowGraph {
              bool directed);
 
 
-     std::vector<Flow_t> get_flow_edges() const;
+     std::vector<Flow_rt> get_flow_edges() const;
 
      std::vector<Path_rt> get_edge_disjoint_paths(
              size_t flow);

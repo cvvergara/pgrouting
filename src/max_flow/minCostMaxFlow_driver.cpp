@@ -55,7 +55,7 @@ pgr_do_minCostMaxFlow(
 
         bool only_cost,
 
-        Flow_t **return_tuples, size_t *return_count,
+        Flow_rt **return_tuples, size_t *return_count,
         char **log_msg,
         char **notice_msg,
         char **err_msg) {
@@ -118,10 +118,10 @@ pgr_do_minCostMaxFlow(
         double min_cost = std::numeric_limits<double>::quiet_NaN();
         min_cost = digraph.MinCostMaxFlow();
 
-        std::vector<Flow_t> flow_edges;
+        std::vector<Flow_rt> flow_edges;
 
         if (only_cost) {
-            Flow_t edge;
+            Flow_rt edge;
             edge.edge = -1;
             edge.source = -1;
             edge.target = -1;

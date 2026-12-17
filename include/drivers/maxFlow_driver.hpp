@@ -37,7 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "c_common/enums.h"
 
-using Flow_t = struct Flow_t;
+using Flow_rt = struct Flow_rt;
 using ArrayType = struct ArrayType;
 
 namespace pgrouting {
@@ -48,7 +48,7 @@ void do_maxFlow(
         ArrayType*, ArrayType*,
 
         Which,
-        Flow_t*&, size_t&,
+        Flow_rt*&, size_t&,
         std::ostringstream&, std::ostringstream&, std::ostringstream&);
 
 }  // namespace drivers

@@ -42,7 +42,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "c_types/path_rt.h"
 #include "cpp_common/base_graph.hpp"
 #include "cpp_common/edge_t.hpp"
-#include "c_types/flow_t.h"
+#include "c_types/flow_rt.h"
 #include "cpp_common/assert.hpp"
 #include "cpp_common/identifiers.hpp"
 
@@ -77,7 +77,7 @@ class PgrDirectedChPPGraph {
      bool EulerCircuitDFS(V v);
      void BuildResultGraph();
      void BuildResultPath();
-     void setPathEdges(const std::vector<Flow_t> &addedEdges);
+     void setPathEdges(const std::vector<Flow_rt> &addedEdges);
      graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
 
      int64_t as_flow_id(V v) const { return static_cast<int64_t>(v); }
@@ -213,7 +213,7 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
 
 
 void
-PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
+PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_rt> &addedEdges) {
     pgassert(pathStack.empty());
     resultPath.clear();
     if (m_cost == -1) return;
@@ -294,7 +294,7 @@ PgrDirectedChPPGraph::BuildResultPath() {
 // Implement DFS without BGL for now
 bool
 PgrDirectedChPPGraph::EulerCircuitDFS(V vertex) {
-    for (const auto e : resultGraph[static_cast<size_t>(vertex)]) {
+    for (const auto e : resultGraph[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
             EulerCircuitDFS(target(resultEdges[e]));
@@ -312,7 +312,7 @@ PgrDirectedChPPGraph::BuildResultGraph() {
     resultGraph.resize(total_vertices);
     size_t e_id(0);
     for (const auto e : resultEdges) {
-        resultGraph[static_cast<size_t>(source(e))].push_back(e_id);
+        resultGraph[source(e)].push_back(e_id);
         ++e_id;
     }
 }
