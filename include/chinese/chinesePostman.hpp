@@ -179,6 +179,10 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     std::set<int64_t> targets;
 
     flow_edges.reserve(originalEdges.size() + deg.size());
+
+    /* Real graph edges become flow edges:
+     * flow on one of them means that edge must be traversed twice.
+     */
     for (const auto e : originalEdges) {
         CostFlow_t edge{};
         edge.edge_id = edge_id(e);
@@ -197,6 +201,10 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     sources.insert(superSource);
     targets.insert(superTarget);
 
+    /* Balance the vertices:
+     * surplus vertices send flow to superTarget,
+     * deficit vertices receive flow from superSource.
+     */
     totalDeg = 0;
     for (const auto &d : deg) {
         int balance = d.second;
