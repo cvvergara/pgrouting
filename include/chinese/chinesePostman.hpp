@@ -78,6 +78,7 @@ class PgrDirectedChPPGraph {
      void BuildResultGraph();
      void BuildResultPath();
      void setPathEdges(graph::PgrCostFlowGraph &flowGraph);
+     graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
 
      int64_t as_flow_id(V v) const { return static_cast<int64_t>(v); }
      int64_t node_id(V v) const { return (*m_graph)[v].id; }
@@ -174,6 +175,21 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         return;
     }
 
+    auto flowGraph = buildFlowGraph(deg);
+    pgassert(pathStack.empty());
+    try {
+        pgrouting::graph::PgrCostFlowGraph digraph1(edges, sources, targets);
+        auto minAddedCost = digraph1.MinCostMaxFlow();
+        auto maxFlow = digraph1.GetMaxFlow();
+        m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
+    } catch (...) {
+        m_cost = -1;
+    }
+    setPathEdges(flowGraph);
+}
+
+graph::PgrCostFlowGraph
+PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     superSource = static_cast<int64_t>(total_vertices);
     superTarget = static_cast<int64_t>(total_vertices) + 1;
 
@@ -202,17 +218,7 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         edges.push_back(edge);
     }
 
-    PgrCostFlowGraph flowGraph(edges, sources, targets);
-    pgassert(pathStack.empty());
-    try {
-        pgrouting::graph::PgrCostFlowGraph digraph1(edges, sources, targets);
-        auto minAddedCost = digraph1.MinCostMaxFlow();
-        auto maxFlow = digraph1.GetMaxFlow();
-        m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
-    } catch (...) {
-        m_cost = -1;
-    }
-    setPathEdges(flowGraph);
+    return graph::PgrCostFlowGraph(edges, sources, targets);
 }
 
 
