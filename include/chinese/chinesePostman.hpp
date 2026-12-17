@@ -80,7 +80,7 @@ class PgrDirectedChPPGraph {
      int64_t superSource, superTarget;
      int64_t startPoint;
      double m_cost;
-     Identifiers<int64_t> vertices;
+     size_t total_vertices{0};
 
      /** (source, target) -> idx to originalEdges;
       * Only the one with the lower cost is kept
@@ -113,7 +113,6 @@ PgrDirectedChPPGraph::~PgrDirectedChPPGraph() {
 PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         const pgrouting::DirectedGraph &graph,
         int64_t start_vertex) :
-    vertices(),
     edgeToIdx(), originalEdges(),
     resultGraph(), VToVecid(), edgeVisited(),
     pathStack(), resultPath(),
@@ -122,11 +121,7 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
     pgassert(originalEdges.empty());
 
     startPoint = start_vertex;
-
-    auto vs = boost::vertices(graph.graph);
-    for (auto vi = vs.first; vi != vs.second; ++vi) {
-        vertices += graph[*vi].id;
-    }
+    total_vertices = boost::num_vertices(graph.graph);
 
     std::map<int64_t, int> deg;
     auto es = boost::edges(graph.graph);
@@ -255,7 +250,7 @@ PgrDirectedChPPGraph::setPathEdges(graph::PgrCostFlowGraph &flowGraph) {
 
     EulerCircuitDFS(startPoint);
 
-    if (!(vertices - vertexVisited).empty()) {
+    if (vertexVisited.size() != total_vertices) {
         resultPath.clear();
         return;
     }
