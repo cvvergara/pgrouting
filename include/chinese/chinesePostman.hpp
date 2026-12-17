@@ -80,7 +80,12 @@ class PgrDirectedChPPGraph {
      void setPathEdges(const std::vector<Flow_t> &addedEdges);
      graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
 
-     int64_t as_flow_id(V v) const { return static_cast<int64_t>(v); }
+     int64_t as_flow_id(V descriptor) const { return static_cast<int64_t>(descriptor); }
+     V as_descriptor(int64_t flow_id) const {
+         pgassert(flow_id >= 0);
+         pgassert(static_cast<size_t>(flow_id) < total_vertices);
+         return static_cast<V>(flow_id);
+     }
      int64_t node_id(V v) const { return (*m_graph)[v].id; }
      double cost(E e) const { return (*m_graph)[e].cost; }
      int64_t edge_id(E e) const { return (*m_graph)[e].id; }
@@ -222,8 +227,8 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
     for (const auto &flow_t : addedEdges) {
         /* GetFlowEdges already excludes the internal super source and sink. */
         auto current_edge(std::make_pair(
-                static_cast<V>(flow_t.source),
-                static_cast<V>(flow_t.target)));
+                as_descriptor(flow_t.source),
+                as_descriptor(flow_t.target)));
         auto it = edgeToIdx.find(current_edge);
         if (it == edgeToIdx.end()) continue;
         E e = it->second;
