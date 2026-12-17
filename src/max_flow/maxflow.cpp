@@ -234,9 +234,9 @@ void PgrFlowGraph::set_supersink(
     }
 }
 
-std::vector<Flow_rt>
+std::vector<Flow_t>
 PgrFlowGraph::get_flow_edges() const {
-    std::vector<Flow_rt> flow_edges;
+    std::vector<Flow_t> flow_edges;
     E_it e, e_end;
     for (boost::tie(e, e_end) = boost::edges(graph); e != e_end;
             ++e) {
@@ -244,7 +244,7 @@ PgrFlowGraph::get_flow_edges() const {
         if (((capacity[*e] - residual_capacity[*e]) > 0) &&
                 ((*e).m_source != supersource) &&
                 ((*e).m_target != supersink)) {
-            Flow_rt edge = {};
+            Flow_t edge = {};
             edge.edge = get_edge_id(*e);
             edge.source = get_vertex_id((*e).m_source);
             edge.target = get_vertex_id((*e).m_target);

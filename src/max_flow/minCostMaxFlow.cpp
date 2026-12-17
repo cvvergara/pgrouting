@@ -156,15 +156,15 @@ PgrCostFlowGraph::GetMaxFlow() const {
     return maxFlow;
 }
 
-std::vector<Flow_rt>
+std::vector<Flow_t>
 PgrCostFlowGraph::GetFlowEdges() const {
-    std::vector<Flow_rt> flowEdges;
+    std::vector<Flow_t> flowEdges;
     E_it e, eEnd;
     for (boost::tie(e, eEnd) = boost::edges(graph); e != eEnd; ++e) {
         if (((capacity[*e] - residual_capacity[*e]) > 0) &&
                 ((*e).m_source != supersource) &&
                 ((*e).m_target != supersink)) {
-            Flow_rt edge{};
+            Flow_t edge{};
             edge.edge = GetEdgeId(*e);
             edge.source = GetVertexId((*e).m_source);
             edge.target = GetVertexId((*e).m_target);

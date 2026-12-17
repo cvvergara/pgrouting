@@ -283,9 +283,9 @@ only_root_result(const std::set<int64_t> &vids) {
     return results;
 }
 
-std::vector<Flow_rt>
+std::vector<Flow_t>
 only_maxFlow_result(int64_t maxFlow) {
-    std::vector<Flow_rt> results;
+    std::vector<Flow_t> results;
     results.push_back({-1, -1, -1, maxFlow, -1, 0, 0});
     return results;
 }

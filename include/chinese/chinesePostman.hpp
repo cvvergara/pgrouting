@@ -42,7 +42,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "c_types/path_rt.h"
 #include "cpp_common/base_graph.hpp"
 #include "cpp_common/edge_t.hpp"
-#include "c_types/flow_rt.h"
+#include "cpp_common/flow_t.hpp"
 #include "cpp_common/assert.hpp"
 #include "cpp_common/identifiers.hpp"
 
@@ -77,7 +77,7 @@ class PgrDirectedChPPGraph {
      bool EulerCircuitDFS(V v);
      void BuildResultGraph();
      void BuildResultPath();
-     void setPathEdges(const std::vector<Flow_rt> &addedEdges);
+     void setPathEdges(const std::vector<Flow_t> &addedEdges);
      graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
 
      int64_t as_flow_id(V v) const { return static_cast<int64_t>(v); }
@@ -213,7 +213,7 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
 
 
 void
-PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_rt> &addedEdges) {
+PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
     pgassert(pathStack.empty());
     resultPath.clear();
     if (m_cost == -1) return;

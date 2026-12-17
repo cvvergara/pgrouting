@@ -40,6 +40,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "c_types/mst_rt.h"
 #include "c_types/flow_rt.h"
 
+#include "cpp_common/flow_t.hpp"
 #include "cpp_common/path.hpp"
 #include "cpp_common/base_graph.hpp"
 #include "cpp_common/alloc.hpp"
@@ -74,7 +75,7 @@ size_t get_tuples(const std::deque<pgrouting::Path>&, MST_rt*&);
 /**
  * @brief get tuples for Flow_rt
  */
-size_t get_tuples(const std::vector<Flow_rt>&, Flow_rt*&);
+size_t get_tuples(const std::vector<Flow_t>&, Flow_rt*&);
 
 /**
  * @brief get tuples for Path_rt

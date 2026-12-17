@@ -40,7 +40,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <boost/graph/successive_shortest_path_nonnegative_weights.hpp>
 #include <boost/graph/find_flow_cost.hpp>
 
-#include "c_types/flow_rt.h"
+#include "cpp_common/flow_t.hpp"
 #include "cpp_common/costFlow_t.hpp"
 #include "max_flow/costFlowGraph.hpp"
 
@@ -83,7 +83,7 @@ class PgrCostFlowGraph {
 
      int64_t GetMaxFlow() const;
 
-     std::vector<Flow_rt> GetFlowEdges() const;
+     std::vector<Flow_t> GetFlowEdges() const;
 
  private:
      V GetBoostVertex(int64_t id) const {

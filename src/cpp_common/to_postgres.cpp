@@ -332,7 +332,7 @@ get_tuples(
 
 size_t
 get_tuples(
-        const std::vector<Flow_rt> &results,
+        const std::vector<Flow_t> &results,
         Flow_rt* &tuples) {
     pgassert(!tuples);
 
@@ -342,7 +342,14 @@ get_tuples(
     tuples = pgr_alloc(count, tuples);
 
     for (size_t i = 0; i < count; i++) {
-        tuples[i] = results[i];
+        tuples[i] = Flow_rt{
+            results[i].edge,
+            results[i].source,
+            results[i].target,
+            results[i].flow,
+            results[i].residual_capacity,
+            results[i].cost,
+            results[i].agg_cost};
     }
     return count;
 }

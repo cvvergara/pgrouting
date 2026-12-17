@@ -41,6 +41,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "cpp_common/combinations.hpp"
 #include "cpp_common/pgdata_getters.hpp"
+#include "cpp_common/to_postgres.hpp"
 #include "cpp_common/alloc.hpp"
 #include "cpp_common/assert.hpp"
 
@@ -59,7 +60,6 @@ pgr_do_minCostMaxFlow(
         char **log_msg,
         char **notice_msg,
         char **err_msg) {
-    using pgrouting::pgr_alloc;
     using pgrouting::to_pg_msg;
     using pgrouting::pgr_free;
     using pgrouting::utilities::get_combinations;
@@ -118,10 +118,10 @@ pgr_do_minCostMaxFlow(
         double min_cost = std::numeric_limits<double>::quiet_NaN();
         min_cost = digraph.MinCostMaxFlow();
 
-        std::vector<Flow_rt> flow_edges;
+        std::vector<pgrouting::Flow_t> flow_edges;
 
         if (only_cost) {
-            Flow_rt edge;
+            pgrouting::Flow_t edge{};
             edge.edge = -1;
             edge.source = -1;
             edge.target = -1;
@@ -134,11 +134,7 @@ pgr_do_minCostMaxFlow(
             flow_edges = digraph.GetFlowEdges();
         }
 
-        (*return_tuples) = pgr_alloc(flow_edges.size(), (*return_tuples));
-        for (size_t i = 0; i < flow_edges.size(); i++) {
-            (*return_tuples)[i] = flow_edges[i];
-        }
-        *return_count = flow_edges.size();
+        *return_count = pgrouting::to_postgres::get_tuples(flow_edges, *return_tuples);
 
         pgassert(*err_msg == NULL);
         *log_msg = to_pg_msg(log);
