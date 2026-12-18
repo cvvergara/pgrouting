@@ -300,6 +300,26 @@ PgrDirectedChPPGraph::BuildResultGraph() {
     }
 }
 
+std::vector<Path_rt>
+chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t vertex) {
+    std::vector<Path_rt> results;
+    pgrouting::functions::PgrDirectedChPPGraph fn(digraph, vertex);
+    auto minCost = fn.DirectedChPP();
+    if (minCost < 0.0) return results;
+    Path_rt edge = {};
+    edge.node = edge.edge = -1;
+    edge.cost = edge.agg_cost = minCost;
+    results.push_back(edge);
+    return results;
+}
+
+std::vector<Path_rt>
+chinesePostman(pgrouting::DirectedGraph &digraph, int64_t vertex) {
+    pgrouting::functions::PgrDirectedChPPGraph fn(digraph, vertex);
+    fn.DirectedChPP();
+    return fn.GetPathEdges();
+}
+
 }  // namespace functions
 }  // namespace pgrouting
 
