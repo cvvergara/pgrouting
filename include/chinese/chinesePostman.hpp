@@ -101,8 +101,8 @@ class PgrDirectedChPPGraph {
      Identifiers<size_t> edgeVisited;
      Identifiers<V> vertexVisited;
 
-     /** vertex and the last edge traversed from it, in reverse circuit order */
-     std::stack<std::pair<V, E>> pathStack;
+     /** edges of the Euler circuit in reverse circuit order */
+     std::vector<E> circuitEdges;
      std::vector<Path_rt> resultPath;
 };
 
@@ -113,8 +113,8 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
     originalEdges(),
     resultGraph(), edgeVisited(),
     vertexVisited(),
-    pathStack(), resultPath() {
-    pgassert(pathStack.empty());
+    circuitEdges(), resultPath() {
+    pgassert(circuitEdges.empty());
     pgassert(originalEdges.empty());
 
     total_vertices = boost::num_vertices(graph.graph);
@@ -138,7 +138,7 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         return;
     }
 
-    pgassert(pathStack.empty());
+    pgassert(circuitEdges.empty());
     try {
         auto flowGraph = buildFlowGraph(deg);
         auto minAddedCost = flowGraph.MinCostMaxFlow();
@@ -197,7 +197,7 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
 
 void
 PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
-    pgassert(pathStack.empty());
+    pgassert(circuitEdges.empty());
     resultPath.clear();
     if (m_cost == -1) return;
 
@@ -213,10 +213,10 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
         for (int64_t i = 0; i < flow_t.flow; ++i) resultEdges.push_back(e);
     }
 
-    pgassert(pathStack.empty());
+    pgassert(circuitEdges.empty());
     BuildResultGraph();
 
-    pgassert(pathStack.empty());
+    pgassert(circuitEdges.empty());
     pgassert(edgeVisited.empty());
 
     EulerCircuitDFS(startIndex);
@@ -225,28 +225,30 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
         resultPath.clear();
         return;
     }
-    pgassert(!pathStack.empty());
+    /* An Euler circuit must use every edge */
+    if (edgeVisited.size() != resultEdges.size()) {
+        resultPath.clear();
+        return;
+    }
+    pgassert(!circuitEdges.empty());
 
     BuildResultPath();
 }
 
 void
 PgrDirectedChPPGraph::BuildResultPath() {
-    if (pathStack.empty()) return;
+    if (circuitEdges.empty()) return;
     pgassert(resultPath.empty());
 
-    auto previous = pathStack.top();
-    pathStack.pop();
-
+    /* The DFS appends the edges on backtracking, so the circuit is the
+     * reverse of that sequence.
+     */
+    V node = startIndex;
     Path_rt newElement = {};
-    while (!pathStack.empty()) {
-        auto current = pathStack.top();
-        pathStack.pop();
+    for (auto it = circuitEdges.rbegin(); it != circuitEdges.rend(); ++it) {
+        E e = *it;
 
-        /* The edge stored with previous goes from previous.first to current.first */
-        E e = previous.second;
-
-        newElement.node = node_id(previous.first);
+        newElement.node = node_id(node);
         newElement.edge = edge_id(e);
         newElement.cost = cost(e);
         if (resultPath.empty()) {
@@ -256,9 +258,9 @@ PgrDirectedChPPGraph::BuildResultPath() {
             newElement.agg_cost = resultPath.back().agg_cost + resultPath.back().cost;
         }
         resultPath.push_back(newElement);
-        previous = current;
+        node = target(e);
     }
-    newElement.node = node_id(previous.first);
+    newElement.node = node_id(node);
     newElement.edge = -1;
     newElement.cost = 0;
     if (resultPath.empty()) {
@@ -275,15 +277,13 @@ PgrDirectedChPPGraph::BuildResultPath() {
 // Implement DFS without BGL for now
 bool
 PgrDirectedChPPGraph::EulerCircuitDFS(V vertex) {
-    E last_edge{};
     for (const auto e : resultGraph[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
             EulerCircuitDFS(target(resultEdges[e]));
-            last_edge = resultEdges[e];
+            circuitEdges.push_back(resultEdges[e]);
         }
     }
-    pathStack.push(std::make_pair(vertex, last_edge));
     vertexVisited += vertex;
     return true;
 }
