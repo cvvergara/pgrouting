@@ -29,11 +29,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #define INCLUDE_CHINESE_CHINESEPOSTMAN_HPP_
 #pragma once
 
-#include <algorithm>
 #include <map>
 #include <vector>
 #include <utility>
-#include <set>
 #include <limits>
 #include <stack>
 #include <cstdint>
@@ -41,14 +39,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "max_flow/minCostMaxFlow.hpp"
 #include "c_types/path_rt.h"
 #include "cpp_common/base_graph.hpp"
-#include "cpp_common/edge_t.hpp"
 #include "cpp_common/flow_t.hpp"
 #include "cpp_common/assert.hpp"
 #include "cpp_common/identifiers.hpp"
 
 
 namespace pgrouting {
-namespace graph {
+namespace functions {
 
 class PgrDirectedChPPGraph {
     using Graph = pgrouting::DirectedGraph;
@@ -66,7 +63,7 @@ class PgrDirectedChPPGraph {
          return resultPath;
      }
 
-      ~PgrDirectedChPPGraph();
+      ~PgrDirectedChPPGraph() = default;
 
       PgrDirectedChPPGraph(const PgrDirectedChPPGraph&) = delete;
       PgrDirectedChPPGraph& operator=(const PgrDirectedChPPGraph&) = delete;
@@ -78,7 +75,7 @@ class PgrDirectedChPPGraph {
      void BuildResultGraph();
      void BuildResultPath();
      void setPathEdges(const std::vector<Flow_t> &addedEdges);
-     graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
+     pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int> &deg);
 
      int64_t as_flow_id(V descriptor) const { return static_cast<int64_t>(descriptor); }
      int64_t node_id(V v) const { return (*m_graph)[v].id; }
@@ -108,9 +105,6 @@ class PgrDirectedChPPGraph {
      std::stack<std::pair<V, E>> pathStack;
      std::vector<Path_rt> resultPath;
 };
-
-PgrDirectedChPPGraph::~PgrDirectedChPPGraph() {
-}
 
 PgrDirectedChPPGraph::PgrDirectedChPPGraph(
         const Graph &graph,
@@ -157,11 +151,11 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
     }
 }
 
-graph::PgrCostFlowGraph
+pgrouting::graph::PgrCostFlowGraph
 PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
     std::vector<CostFlow_t> flow_edges;
-    graph::PgrCostFlowGraph::FlowCapacities sources;
-    graph::PgrCostFlowGraph::FlowCapacities targets;
+    pgrouting::graph::PgrCostFlowGraph::FlowCapacities sources;
+    pgrouting::graph::PgrCostFlowGraph::FlowCapacities targets;
 
     flow_edges.reserve(originalEdges.size());
 
@@ -198,9 +192,8 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
         }
     }
 
-    return graph::PgrCostFlowGraph(flow_edges, sources, targets);
+    return pgrouting::graph::PgrCostFlowGraph(flow_edges, sources, targets);
 }
-
 
 void
 PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
@@ -307,8 +300,7 @@ PgrDirectedChPPGraph::BuildResultGraph() {
     }
 }
 
-
-}  // namespace graph
+}  // namespace functions
 }  // namespace pgrouting
 
 #endif  // INCLUDE_CHINESE_CHINESEPOSTMAN_HPP_
