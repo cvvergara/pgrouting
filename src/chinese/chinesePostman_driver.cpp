@@ -33,7 +33,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include <deque>
 #include <vector>
 #include <set>
-#include <limits>
 #include <string>
 
 // work for only directed
@@ -69,6 +68,9 @@ pgr_do_directedChPP(
         pgassert(!(*return_tuples));
         pgassert(*return_count == 0);
 
+        using pgrouting::DirectedGraph;
+        using pgrouting::functions::chinesePostmanMinCost;
+        using pgrouting::functions::chinesePostman;
 
         hint = edges_sql;
         auto edges = pgrouting::pgget::get_edges(std::string(edges_sql), true, false);
@@ -79,25 +81,14 @@ pgr_do_directedChPP(
         }
         hint = nullptr;
 
-        using pgrouting::DirectedGraph;
-        DirectedGraph mydigraph;
-        mydigraph.insert_only_positive_edges(edges);
-
-        pgrouting::functions::PgrDirectedChPPGraph digraph(mydigraph, edges.front().source);
-
-        double minCost = std::numeric_limits<double>::quiet_NaN();
-        minCost = digraph.DirectedChPP();
+        DirectedGraph digraph;
+        digraph.insert_only_positive_edges(edges);
 
         std::vector<Path_rt> pathEdges;
         if (only_cost) {
-            if (minCost >= 0.0) {
-                Path_rt edge = {};
-                edge.node = edge.edge = -1;
-                edge.cost = edge.agg_cost = minCost;
-                pathEdges.push_back(edge);
-            }
+            pathEdges = chinesePostmanMinCost(digraph, edges.front().source);
         } else {
-            pathEdges = digraph.GetPathEdges();
+            pathEdges = chinesePostman(digraph, edges.front().source);
         }
 
         size_t count = pathEdges.size();
