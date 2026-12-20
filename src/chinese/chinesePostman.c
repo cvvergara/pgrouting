@@ -31,65 +31,17 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include <stdbool.h>
 #include "c_common/postgres_connection.h"
-
-
 #include "c_types/path_rt.h"
-#include "c_common/debug_macro.h"
-#include "c_common/e_report.h"
-#include "c_common/time_msg.h"
-
-#include "drivers/chinese/chinesePostman_driver.h"
+#include "process/chinese_process.h"
 
 PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS);
 PG_FUNCTION_INFO_V1(_pgr_chinesepostman);
 
-
-static
-void
-process(
-        char* edges_sql,
-        bool only_cost,
-        Path_rt **result_tuples,
-        size_t *result_count) {
-    pgr_SPI_connect();
-    char* log_msg = NULL;
-    char* notice_msg = NULL;
-    char* err_msg = NULL;
-
-    clock_t start_t = clock();
-    pgr_do_directedChPP(
-            edges_sql,
-            only_cost,
-
-            result_tuples, result_count,
-
-            &log_msg,
-            &notice_msg,
-            &err_msg);
-
-    if (only_cost) {
-        time_msg(" processing pgr_chinesePostmanCost", start_t, clock());
-    } else {
-        time_msg(" processing pgr_chinesePostman", start_t, clock());
-    }
-
-    if (err_msg && (*result_tuples)) {
-        pfree(*result_tuples);
-        (*result_tuples) = NULL;
-        (*result_count) = 0;
-    }
-
-    pgr_global_report(&log_msg, &notice_msg, &err_msg);
-
-    pgr_SPI_finish();
-}
-
-
 PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
     FuncCallContext     *funcctx;
-    TupleDesc           tuple_desc;
+    TupleDesc            tuple_desc;
 
-    Path_rt *result_tuples = NULL;
+    Path_rt  *result_tuples = NULL;
     size_t result_count = 0;
 
     if (SRF_IS_FIRSTCALL()) {
@@ -97,9 +49,10 @@ PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
         funcctx = SRF_FIRSTCALL_INIT();
         oldcontext = MemoryContextSwitchTo(funcctx->multi_call_memory_ctx);
 
-        process(
+        pgr_process_chinese(
                 text_to_cstring(PG_GETARG_TEXT_P(0)),
-                PG_GETARG_BOOL(1),
+
+                PG_GETARG_BOOL(1) ? CHINESECOST : CHINESE,
                 &result_tuples,
                 &result_count);
 
@@ -132,7 +85,6 @@ PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
         values =(Datum *)palloc(numb * sizeof(Datum));
         nulls = palloc(numb * sizeof(bool));
 
-
         size_t i;
         for (i = 0; i < numb; ++i) {
             nulls[i] = false;
@@ -150,4 +102,3 @@ PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
         SRF_RETURN_DONE(funcctx);
     }
 }
-

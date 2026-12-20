@@ -5,4 +5,5 @@ ADD_LIBRARY(chinese OBJECT
     chinesePostman.c
 
     chinesePostman.cpp
-    chinesePostman_driver.cpp)
+    chinese_process.cpp
+)
