@@ -40,6 +40,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "cpp_common/base_graph.hpp"
 #include "chinese/chinesePostman.hpp"
 
+#include "cpp_common/to_postgres.hpp"
 #include "cpp_common/alloc.hpp"
 #include "cpp_common/assert.hpp"
 
@@ -52,7 +53,6 @@ pgr_do_directedChPP(
         char ** log_msg,
         char ** notice_msg,
         char ** err_msg) {
-    using pgrouting::pgr_alloc;
     using pgrouting::to_pg_msg;
     using pgrouting::pgr_free;
 
@@ -91,23 +91,15 @@ pgr_do_directedChPP(
             pathEdges = chinesePostman(digraph, edges.front().source);
         }
 
-        size_t count = pathEdges.size();
+        *return_count = pgrouting::to_postgres::get_tuples(
+                pathEdges, *return_tuples);
 
-        if (count == 0) {
-            (*return_tuples) = NULL;
-            (*return_count) = 0;
+        if (*return_count == 0) {
             notice <<
                 "No paths found";
             *log_msg = to_pg_msg(notice);
             return;
         }
-
-
-        (*return_tuples) = pgr_alloc(count, (*return_tuples));
-        for (size_t i = 0; i < count; i++) {
-            (*return_tuples)[i] = pathEdges[i];
-        }
-        *return_count = count;
 
         *log_msg = to_pg_msg(log);
         *notice_msg = to_pg_msg(notice);

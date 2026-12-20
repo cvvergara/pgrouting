@@ -446,6 +446,23 @@ get_tuples(
 
 size_t
 get_tuples(
+        const std::vector<Path_rt> &results,
+        Path_rt* &tuples) {
+    pgassert(!tuples);
+
+    auto count = results.size();
+    if (count == 0) return 0;
+
+    tuples = pgr_alloc(count, tuples);
+
+    for (size_t i = 0; i < count; i++) {
+        tuples[i] = results[i];
+    }
+    return count;
+}
+
+size_t
+get_tuples(
         std::vector<Path_rt> &paths,
         const std::vector<Edge_t> &edges,
         Path_rt* &tuples) {
