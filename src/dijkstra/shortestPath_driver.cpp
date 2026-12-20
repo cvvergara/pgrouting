@@ -282,12 +282,16 @@ do_shortestPath(
                 case BDDIJKSTRA:
                     return_count = get_tuples(bdDijkstra(digraph, combinations, only_cost), return_tuples);
                     break;
-                case CHINESECOST:
-                    return_count = get_tuples(chinesePostmanMinCost(digraph, edges.front().source),  return_tuples);
+                case CHINESECOST: {
+                    auto start = n_goals <= 0? edges.front().source : n_goals;
+                    return_count = get_tuples(chinesePostmanMinCost(digraph, start),  return_tuples);
                     break;
-                case CHINESE:
-                    return_count = get_tuples(chinesePostman(digraph, edges.front().source), return_tuples);
+                }
+                case CHINESE: {
+                    auto start = n_goals <= 0? edges.front().source : n_goals;
+                    return_count = get_tuples(chinesePostman(digraph, start), return_tuples);
                     break;
+                }
                 case EDWARDMOORE:
                     return_count = get_tuples(edwardMoore(digraph, combinations), return_tuples);
                     break;
