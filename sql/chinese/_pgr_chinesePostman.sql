@@ -33,13 +33,13 @@ CREATE FUNCTION _pgr_chinesePostman(
   BOOLEAN,
 
   OUT seq INTEGER,
-  OUT path_seq INTEGER,
-  OUT start_vid BIGINT,
-  OUT end_vid BIGINT,
   OUT node BIGINT,
   OUT edge BIGINT,
   OUT cost FLOAT,
-  OUT agg_cost FLOAT)
+  OUT agg_cost FLOAT,
+  OUT path_seq INTEGER,
+  OUT start_vid BIGINT,
+  OUT end_vid BIGINT)
 RETURNS SETOF RECORD AS
 'MODULE_PATHNAME'
 LANGUAGE C VOLATILE STRICT
@@ -56,13 +56,13 @@ CREATE FUNCTION _pgr_chinesePostman(
   BIGINT,
 
   OUT seq INTEGER,
-  OUT path_seq INTEGER,
-  OUT start_vid BIGINT,
-  OUT end_vid BIGINT,
   OUT node BIGINT,
   OUT edge BIGINT,
   OUT cost FLOAT,
-  OUT agg_cost FLOAT)
+  OUT agg_cost FLOAT,
+  OUT path_seq INTEGER,
+  OUT start_vid BIGINT,
+  OUT end_vid BIGINT)
 RETURNS SETOF RECORD AS
 'MODULE_PATHNAME'
 LANGUAGE C VOLATILE STRICT

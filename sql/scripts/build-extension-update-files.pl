@@ -329,6 +329,10 @@ sub generate_upgrade_script {
             push @commands, drop_special_case_function("pgr_bddijkstra(text,bigint,bigint,boolean)");
             push @commands, drop_special_case_function("pgr_bddijkstra(text,anyarray,bigint,boolean)");
             push @commands, drop_special_case_function("pgr_bddijkstra(text,bigint,anyarray,boolean)");
+
+            # Out parameters changed names on v4.1.0
+            push @commands, drop_special_case_function("pgr_chinesepostman(text)");
+            push @commands, drop_special_case_function("_pgr_chinesepostman(text,boolean)");
         }
     }
 
@@ -337,6 +341,10 @@ sub generate_upgrade_script {
         # (path_seq -> depth, pred added)
         if ($old_minor == "4.0") {
             push @commands, drop_special_case_function("pgr_hawickcircuits(text)");
+
+            # Out parameters changed names on v4.1.0
+            push @commands, drop_special_case_function("pgr_chinesepostman(text)");
+            push @commands, drop_special_case_function("_pgr_chinesepostman(text,boolean)");
         }
     }
 

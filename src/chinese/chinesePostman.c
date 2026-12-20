@@ -104,13 +104,13 @@ PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
         int64_t start_id = call_cntr == 0?  result_tuples[call_cntr].node : result_tuples[call_cntr - 1].start_id;
 
         values[0] = Int32GetDatum((int32_t)call_cntr + 1);
-        values[1] = Int32GetDatum((int32_t)call_cntr + 1);
-        values[2] = Int64GetDatum(start_id);
-        values[3] = Int64GetDatum(start_id);
-        values[4] = Int64GetDatum(result_tuples[call_cntr].node);
-        values[5] = Int64GetDatum(result_tuples[call_cntr].edge);
-        values[6] = Float8GetDatum(result_tuples[call_cntr].cost);
-        values[7] = Float8GetDatum(result_tuples[call_cntr].agg_cost);
+        values[1] = Int64GetDatum(result_tuples[call_cntr].node);
+        values[2] = Int64GetDatum(result_tuples[call_cntr].edge);
+        values[3] = Float8GetDatum(result_tuples[call_cntr].cost);
+        values[4] = Float8GetDatum(result_tuples[call_cntr].agg_cost);
+        values[5] = Int32GetDatum((int32_t)call_cntr + 1);
+        values[6] = Int64GetDatum(start_id);
+        values[7] = Int64GetDatum(start_id);
 
         result_tuples[call_cntr].start_id = start_id;
 
