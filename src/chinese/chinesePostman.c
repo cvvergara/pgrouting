@@ -90,21 +90,29 @@ PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
         Datum        result;
         Datum        *values;
         bool*        nulls;
-        size_t call_cntr = funcctx->call_cntr;
+        size_t       call_cntr = funcctx->call_cntr;
 
-        size_t numb = 5;
-        values =(Datum *)palloc(numb * sizeof(Datum));
+        size_t numb = 8;
+        values = palloc(numb * sizeof(Datum));
         nulls = palloc(numb * sizeof(bool));
 
         size_t i;
         for (i = 0; i < numb; ++i) {
             nulls[i] = false;
         }
-        values[0] = Int32GetDatum((int32_t)funcctx->call_cntr + 1);
-        values[1] = Int64GetDatum(result_tuples[call_cntr].node);
-        values[2] = Int64GetDatum(result_tuples[call_cntr].edge);
-        values[3] = Float8GetDatum(result_tuples[call_cntr].cost);
-        values[4] = Float8GetDatum(result_tuples[call_cntr].agg_cost);
+
+        int64_t seq = call_cntr == 0?  1 : result_tuples[call_cntr - 1].start_id;
+
+        values[0] = Int32GetDatum((int32_t)call_cntr + 1);
+        values[1] = Int32GetDatum((int32_t)seq);
+        values[2] = Int64GetDatum(result_tuples[call_cntr].start_id);
+        values[3] = Int64GetDatum(result_tuples[call_cntr].end_id);
+        values[4] = Int64GetDatum(result_tuples[call_cntr].node);
+        values[5] = Int64GetDatum(result_tuples[call_cntr].edge);
+        values[6] = Float8GetDatum(result_tuples[call_cntr].cost);
+        values[7] = Float8GetDatum(result_tuples[call_cntr].agg_cost);
+
+        result_tuples[call_cntr].start_id = result_tuples[call_cntr].edge < 0? 1 : seq + 1;
 
         tuple = heap_form_tuple(tuple_desc, values, nulls);
         result = HeapTupleGetDatum(tuple);

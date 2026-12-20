@@ -33,16 +33,17 @@ CREATE FUNCTION _pgr_chinesePostman(
   BOOLEAN,
 
   OUT seq INTEGER,
+  OUT path_seq INTEGER,
+  OUT start_vid BIGINT,
+  OUT end_vid BIGINT,
   OUT node BIGINT,
   OUT edge BIGINT,
   OUT cost FLOAT,
   OUT agg_cost FLOAT)
-
 RETURNS SETOF RECORD AS
 'MODULE_PATHNAME'
 LANGUAGE C VOLATILE STRICT
 COST ${COST_HIGH} ROWS ${ROWS_HIGH};
-
 
 COMMENT ON FUNCTION _pgr_chinesePostman(TEXT, BOOLEAN)
 IS 'pgRouting internal function';
@@ -55,16 +56,17 @@ CREATE FUNCTION _pgr_chinesePostman(
   BIGINT,
 
   OUT seq INTEGER,
+  OUT path_seq INTEGER,
+  OUT start_vid BIGINT,
+  OUT end_vid BIGINT,
   OUT node BIGINT,
   OUT edge BIGINT,
   OUT cost FLOAT,
   OUT agg_cost FLOAT)
-
 RETURNS SETOF RECORD AS
 'MODULE_PATHNAME'
 LANGUAGE C VOLATILE STRICT
 COST ${COST_HIGH} ROWS ${ROWS_HIGH};
 
-
-COMMENT ON FUNCTION _pgr_chinesePostman(TEXT, BOOLEAN)
+COMMENT ON FUNCTION _pgr_chinesePostman(TEXT, BOOLEAN, BIGINT)
 IS 'pgRouting internal function';
