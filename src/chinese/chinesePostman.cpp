@@ -183,7 +183,10 @@ PgrDirectedChPPGraph::BuildResultPath() {
      * reverse of that sequence.
      */
     V node = startIndex;
+    int64_t start_vid = node_id(startIndex);
     Path_rt newElement = {};
+    newElement.start_id = start_vid;
+    newElement.end_id = start_vid;
     for (auto it = circuitEdges.rbegin(); it != circuitEdges.rend(); ++it) {
         E e = *it;
 
