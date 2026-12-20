@@ -3,4 +3,6 @@
 # License: GPL-2 See https://github.com/pgRouting/pgrouting/blob/main/LICENSE
 ADD_LIBRARY(chinese OBJECT
     chinesePostman.c
+
+    chinesePostman.cpp
     chinesePostman_driver.cpp)
