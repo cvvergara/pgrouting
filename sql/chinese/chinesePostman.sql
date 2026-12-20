@@ -27,13 +27,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
  ********************************************************************PGR-GNU*/
 
-
---------------------
--- pgr_directedChPP
---------------------
-
-
-
 --v3.0
 CREATE FUNCTION pgr_chinesePostman(
     TEXT, -- edges_sql (required)
@@ -47,7 +40,7 @@ CREATE FUNCTION pgr_chinesePostman(
 RETURNS SETOF RECORD AS
 $BODY$
     SELECT seq, node, edge, cost, agg_cost
-    FROM _pgr_chinesePostman(_pgr_get_statement($1), only_cost := false);
+    FROM _pgr_chinesePostman(_pgr_get_statement($1), false);
 $BODY$
 LANGUAGE SQL VOLATILE STRICT
 COST ${COST_HIGH} ROWS ${ROWS_HIGH};
@@ -59,6 +52,38 @@ IS 'pgr_chinesePostman
 - Directed graph
 - Parameters:
     - Edges SQL with columns: id, source, target, cost [,reverse_cost]
+- Documentation:
+    - ${PROJECT_DOC_LINK}/pgr_chinesePostman.html
+';
+
+-- TODO change to 4.2
+--4.1
+CREATE FUNCTION pgr_chinesePostman(
+    TEXT, -- edges_sql (required)
+    BIGINT,
+
+    OUT seq INTEGER,
+    OUT node BIGINT,
+    OUT edge BIGINT,
+    OUT cost FLOAT,
+    OUT agg_cost FLOAT)
+
+RETURNS SETOF RECORD AS
+$BODY$
+    SELECT seq, node, edge, cost, agg_cost
+    FROM _pgr_chinesePostman(_pgr_get_statement($1), false, $2);
+$BODY$
+LANGUAGE SQL VOLATILE STRICT
+COST ${COST_HIGH} ROWS ${ROWS_HIGH};
+
+
+COMMENT ON FUNCTION pgr_chinesePostman(TEXT)
+IS 'pgr_chinesePostman
+- EXPERIMENTAL
+- Directed graph
+- Parameters:
+    - Edges SQL with columns: id, source, target, cost [,reverse_cost]
+    - start vertex of the circuit
 - Documentation:
     - ${PROJECT_DOC_LINK}/pgr_chinesePostman.html
 ';

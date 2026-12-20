@@ -35,7 +35,7 @@ CREATE FUNCTION pgr_chinesePostmanCost(
 RETURNS FLOAT AS
 $BODY$
     SELECT cost
-    FROM _pgr_chinesePostman(_pgr_get_statement($1), only_cost := true);
+    FROM _pgr_chinesePostman(_pgr_get_statement($1), true);
 $BODY$
 LANGUAGE SQL VOLATILE STRICT
 COST ${COST_HIGH};

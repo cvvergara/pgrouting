@@ -26,23 +26,39 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
  ********************************************************************PGR-GNU*/
-----------
-----------
--- ChPP
-----------
-----------
 
 --v3.0
 CREATE FUNCTION _pgr_chinesePostman(
-    edges_sql TEXT,
+  TEXT,
+  BOOLEAN,
 
-    only_cost BOOLEAN,
+  OUT seq INTEGER,
+  OUT node BIGINT,
+  OUT edge BIGINT,
+  OUT cost FLOAT,
+  OUT agg_cost FLOAT)
 
-    OUT seq INTEGER,
-    OUT node BIGINT,
-    OUT edge BIGINT,
-    OUT cost FLOAT,
-    OUT agg_cost FLOAT)
+RETURNS SETOF RECORD AS
+'MODULE_PATHNAME'
+LANGUAGE C VOLATILE STRICT
+COST ${COST_HIGH} ROWS ${ROWS_HIGH};
+
+
+COMMENT ON FUNCTION _pgr_chinesePostman(TEXT, BOOLEAN)
+IS 'pgRouting internal function';
+
+-- TODO change to 4.2
+--v4.1
+CREATE FUNCTION _pgr_chinesePostman(
+  TEXT,
+  BOOLEAN,
+  BIGINT,
+
+  OUT seq INTEGER,
+  OUT node BIGINT,
+  OUT edge BIGINT,
+  OUT cost FLOAT,
+  OUT agg_cost FLOAT)
 
 RETURNS SETOF RECORD AS
 'MODULE_PATHNAME'

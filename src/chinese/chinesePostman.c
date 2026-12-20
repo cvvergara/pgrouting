@@ -49,12 +49,23 @@ PGDLLEXPORT Datum _pgr_chinesepostman(PG_FUNCTION_ARGS) {
         funcctx = SRF_FIRSTCALL_INIT();
         oldcontext = MemoryContextSwitchTo(funcctx->multi_call_memory_ctx);
 
-        pgr_process_chinese(
-                text_to_cstring(PG_GETARG_TEXT_P(0)),
+        if (PG_NARGS() == 2) {
+            pgr_process_chinese(
+                    text_to_cstring(PG_GETARG_TEXT_P(0)),
+                    0,
 
-                PG_GETARG_BOOL(1) ? CHINESECOST : CHINESE,
-                &result_tuples,
-                &result_count);
+                    PG_GETARG_BOOL(1) ? CHINESECOST : CHINESE,
+                    &result_tuples,
+                    &result_count);
+        } else if (PG_NARGS() == 3) {
+            pgr_process_chinese(
+                    text_to_cstring(PG_GETARG_TEXT_P(0)),
+                    PG_GETARG_INT64(2),
+
+                    PG_GETARG_BOOL(1) ? CHINESECOST : CHINESE,
+                    &result_tuples,
+                    &result_count);
+        }
 
         funcctx->max_calls = result_count;
         funcctx->user_fctx = result_tuples;

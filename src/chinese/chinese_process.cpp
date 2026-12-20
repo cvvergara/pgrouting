@@ -49,6 +49,7 @@ extern "C" {
 
 void pgr_process_chinese(
         const char *edges_sql,
+        int64_t start_vertex,
 
         enum Which which,
         Path_rt **result_tuples, size_t *result_count) {
@@ -71,7 +72,8 @@ void pgr_process_chinese(
 
             true,
             false, true,
-            0, true,
+            start_vertex,  // n_goals on driver
+            true,
 
             0, false, nullptr, nullptr,
             0, 0, true, true,

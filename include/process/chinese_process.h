@@ -57,6 +57,7 @@ extern "C" {
 
 void pgr_process_chinese(
         const char*,
+        int64_t,
 
         enum Which,
         Path_rt**, size_t*);
