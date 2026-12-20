@@ -1,0 +1,59 @@
+/* :file: This file is part of the pgRouting project.
+:copyright: Copyright (c) 2026 pgRouting developers
+:license: Creative Commons Attribution-Share Alike 3.0 https://creativecommons.org/licenses/by-sa/3.0 */
+
+BEGIN;
+
+CREATE TABLE edges_parallel (
+    id BIGINT,
+    source BIGINT,
+    target BIGINT,
+    cost FLOAT,
+    reverse_cost FLOAT
+);
+
+INSERT INTO edges_parallel (id, source, target, cost, reverse_cost) VALUES
+(1, 1, 2, 1, -1),
+(2, 1, 2, 2, -1),
+(3, 2, 1, 1, -1),
+(4, 2, 1, 2, -1);
+
+CREATE TABLE edges_self_loop (
+    id BIGINT,
+    source BIGINT,
+    target BIGINT,
+    cost FLOAT,
+    reverse_cost FLOAT
+);
+
+INSERT INTO edges_self_loop (id, source, target, cost, reverse_cost) VALUES
+(5, 1, 1, 1, -1),
+(6, 1, 1, 2, -1);
+
+SELECT plan(2);
+
+CREATE OR REPLACE FUNCTION edge_cases()
+RETURNS SETOF TEXT AS
+$BODY$
+BEGIN
+
+  RETURN QUERY SELECT is(
+      (SELECT pgr_chinesePostmanCost(
+          'SELECT id, source, target, cost, reverse_cost FROM edges_parallel')),
+      6.0::FLOAT,
+      'Total cost is the sum of the four parallel edges');
+
+  RETURN QUERY SELECT is(
+      (SELECT pgr_chinesePostmanCost(
+          'SELECT id, source, target, cost, reverse_cost FROM edges_self_loop')),
+      3.0::FLOAT,
+      'Total cost is the sum of the parallel self loops');
+
+END;
+$BODY$
+LANGUAGE plpgsql;
+
+SELECT edge_cases();
+
+SELECT * FROM finish();
+ROLLBACK;

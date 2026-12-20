@@ -37,13 +37,7 @@ INSERT INTO edges_self_loop (id, source, target, cost, reverse_cost) VALUES
 (5, 1, 1, 1, -1),
 (6, 1, 1, 2, -1);
 
-SELECT plan(6);
-
-SELECT is(
-    (SELECT pgr_chinesePostmanCost(
-        'SELECT id, source, target, cost, reverse_cost FROM edges_parallel')),
-    6.0::FLOAT,
-    'Total cost is the sum of the four parallel edges');
+SELECT plan(4);
 
 SELECT set_eq(
     $$SELECT edge FROM pgr_chinesePostman(
@@ -58,12 +52,6 @@ SELECT is(
      ORDER BY seq DESC LIMIT 1),
     6.0::FLOAT,
     'The path agg_cost matches the total cost');
-
-SELECT is(
-    (SELECT pgr_chinesePostmanCost(
-        'SELECT id, source, target, cost, reverse_cost FROM edges_self_loop')),
-    3.0::FLOAT,
-    'Total cost is the sum of the parallel self loops');
 
 SELECT set_eq(
     $$SELECT edge FROM pgr_chinesePostman(
