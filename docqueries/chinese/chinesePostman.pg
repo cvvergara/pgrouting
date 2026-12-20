@@ -5,6 +5,9 @@
 /* -- q1 */
 SELECT * FROM pgr_chinesePostman(
   'SELECT id, source, target, cost, reverse_cost
+  FROM edges WHERE id < 17', 7);
+SELECT * FROM pgr_chinesePostman(
+  'SELECT id, source, target, cost, reverse_cost
   FROM edges WHERE id < 17');
 /* -- q2 */
 SELECT * FROM pgr_chinesePostman(
