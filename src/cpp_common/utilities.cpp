@@ -150,6 +150,10 @@ get_name(Which which) {
         case OLDKSPWITHPOINTS:
         case KSPWITHPOINTS:
             return "pgr_WithPointsKSP";
+        case CHINESE:
+            return "pgr_chinesePost";
+        case CHINESECOST:
+            return "pgr_chinesePostManCost";
         default:
             return "unknown";
             break;

@@ -40,6 +40,7 @@ enum Which {  // NOLINT(cppcoreguidelines-use-enum-class)
     HAWICKUNIQUECIRCUITS,
     KSP, OLDKSP,
     KSPWITHPOINTS, OLDKSPWITHPOINTS,
+    CHINESE, CHINESECOST,
     /** allpairs **/
     FLOYD = 131, JOHNSON, BETWEENCENTRALITY,
     /** metrics **/

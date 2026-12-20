@@ -54,6 +54,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #include "bellman_ford/edwardMoore.hpp"
 #include "bdDijkstra/bdDijkstra.hpp"
 #include "circuits/hawick_circuits.hpp"
+#include "chinese/chinesePostman.hpp"
 #include "dagShortestPath/dagShortestPath.hpp"
 #include "bellman_ford/bellman_ford.hpp"
 #include "max_flow/maxflow.hpp"
@@ -198,6 +199,8 @@ do_shortestPath(
         using pgrouting::functions::bellmanFord;
         using pgrouting::functions::edgeDisjoint;
         using pgrouting::functions::binaryBreadthFirstSearch;
+        using pgrouting::functions::chinesePostmanMinCost;
+        using pgrouting::functions::chinesePostman;
         using pgrouting::functions::hawickUniqueCircuits;
         using pgrouting::algorithms::Yen;
 
@@ -241,6 +244,10 @@ do_shortestPath(
             return;
         } else if (directed) {
             switch (which) {
+                case CHINESE:
+                case CHINESECOST:
+                    digraph.insert_only_positive_edges(edges);
+                    break;
                 case DAGSP:
                     digraph.insert_no_edge_cycle(edges);
                     break;
@@ -274,6 +281,12 @@ do_shortestPath(
                     }
                 case BDDIJKSTRA:
                     return_count = get_tuples(bdDijkstra(digraph, combinations, only_cost), return_tuples);
+                    break;
+                case CHINESECOST:
+                    return_count = get_tuples(chinesePostmanMinCost(digraph, edges.front().source),  return_tuples);
+                    break;
+                case CHINESE:
+                    return_count = get_tuples(chinesePostman(digraph, edges.front().source), return_tuples);
                     break;
                 case EDWARDMOORE:
                     return_count = get_tuples(edwardMoore(digraph, combinations), return_tuples);
