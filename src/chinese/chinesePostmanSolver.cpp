@@ -166,6 +166,51 @@ buildPath(
     return buildResultPath(graph, startIndex, circuitEdges);
 }
 
+pgrouting::graph::PgrCostFlowGraph
+buildFlowGraph(
+        const pgrouting::DirectedGraph &graph,
+        const std::map<pgrouting::DirectedGraph::V, int> &deg,
+        const std::vector<pgrouting::DirectedGraph::E> &flowIdToEdge) {
+    std::vector<CostFlow_t> flow_edges;
+    pgrouting::graph::PgrCostFlowGraph::FlowCapacities sources;
+    pgrouting::graph::PgrCostFlowGraph::FlowCapacities targets;
+
+    flow_edges.reserve(flowIdToEdge.size());
+
+    /* Real graph edges become flow edges:
+     * flow on one of them means that edge must be traversed twice.
+     */
+    for (const auto e : flowIdToEdge) {
+        CostFlow_t edge{};
+        /* The flow edge id is the index in flowIdToEdge, so the flow
+         * results can be mapped back to the exact parallel edge.
+         */
+        edge.edge_id = static_cast<int64_t>(flow_edges.size());
+        edge.reverse_capacity = -1;
+        edge.reverse_cost = -1.0;
+        edge.source = static_cast<int64_t>(graph.source(e));
+        edge.target = static_cast<int64_t>(graph.target(e));
+        edge.capacity = (std::numeric_limits<int32_t>::max)();
+        edge.cost = graph[e].cost;
+        flow_edges.push_back(edge);
+    }
+
+    /* Degree balance:
+     * deficit vertices are flow sources with capacity -balance,
+     * surplus vertices are flow sinks with capacity balance.
+     */
+    for (const auto &d : deg) {
+        int balance = d.second;
+        if (balance < 0) {
+            sources[static_cast<int64_t>(d.first)] = -balance;
+        } else if (balance > 0) {
+            targets[static_cast<int64_t>(d.first)] = balance;
+        }
+    }
+
+    return pgrouting::graph::PgrCostFlowGraph(flow_edges, sources, targets);
+}
+
 }  // namespace
 
 ChinesePostmanSolver::ChinesePostmanSolver(
@@ -195,8 +240,13 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         return;
     }
 
+    totalDeg = 0;
+    for (const auto &d : deg) {
+        if (d.second > 0) totalDeg += d.second;
+    }
+
     try {
-        auto flowGraph = buildFlowGraph(deg, flowIdToEdge);
+        auto flowGraph = buildFlowGraph(graph, deg, flowIdToEdge);
         auto minAddedCost = flowGraph.MinCostMaxFlow();
         auto maxFlow = flowGraph.GetMaxFlow();
         m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
@@ -209,52 +259,6 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         m_cost = -1;
         resultPath.clear();
     }
-}
-
-pgrouting::graph::PgrCostFlowGraph
-ChinesePostmanSolver::buildFlowGraph(
-        const std::map<V, int> &deg,
-        const std::vector<E> &flowIdToEdge) {
-    std::vector<CostFlow_t> flow_edges;
-    pgrouting::graph::PgrCostFlowGraph::FlowCapacities sources;
-    pgrouting::graph::PgrCostFlowGraph::FlowCapacities targets;
-
-    flow_edges.reserve(flowIdToEdge.size());
-
-    /* Real graph edges become flow edges:
-     * flow on one of them means that edge must be traversed twice.
-     */
-    for (const auto e : flowIdToEdge) {
-        CostFlow_t edge{};
-        /* The flow edge id is the index in flowIdToEdge, so the flow
-         * results can be mapped back to the exact parallel edge.
-         */
-        edge.edge_id = static_cast<int64_t>(flow_edges.size());
-        edge.reverse_capacity = -1;
-        edge.reverse_cost = -1.0;
-        edge.source = as_flow_id(source(e));
-        edge.target = as_flow_id(target(e));
-        edge.capacity = (std::numeric_limits<int32_t>::max)();
-        edge.cost = cost(e);
-        flow_edges.push_back(edge);
-    }
-
-    /* Degree balance:
-     * deficit vertices are flow sources with capacity -balance,
-     * surplus vertices are flow sinks with capacity balance.
-     */
-    totalDeg = 0;
-    for (const auto &d : deg) {
-        int balance = d.second;
-        if (balance < 0) {
-            sources[as_flow_id(d.first)] = -balance;
-        } else if (balance > 0) {
-            targets[as_flow_id(d.first)] = balance;
-            totalDeg += balance;
-        }
-    }
-
-    return pgrouting::graph::PgrCostFlowGraph(flow_edges, sources, targets);
 }
 
 std::vector<Path_rt>

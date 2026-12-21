@@ -30,17 +30,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 #pragma once
 
 #include <cstdint>
-#include <map>
 #include <vector>
 
 #include "c_types/path_rt.h"
 #include "cpp_common/base_graph.hpp"
 
 namespace pgrouting {
-namespace graph {
-class PgrCostFlowGraph;
-}
-
 namespace functions {
 
 class ChinesePostmanSolver {
@@ -67,9 +62,6 @@ class ChinesePostmanSolver {
       ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
-     pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int>&, const std::vector<E>&);
-
-     int64_t as_flow_id(V descriptor) const { return static_cast<int64_t>(descriptor); }
      double cost(E e) const { return (*m_graph)[e].cost; }
      V source(E e) const { return m_graph->source(e); }
      V target(E e) const { return m_graph->target(e); }
