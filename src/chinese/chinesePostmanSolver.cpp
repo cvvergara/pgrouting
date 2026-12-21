@@ -102,7 +102,7 @@ buildResultPath(
 // perform DFS approach to generate Euler circuit
 // TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
 // Implement DFS without BGL for now
-bool
+void
 eulerCircuitDFS(
         const pgrouting::DirectedGraph &graph,
         pgrouting::DirectedGraph::V vertex,
@@ -121,16 +121,15 @@ eulerCircuitDFS(
         }
     }
     vertexVisited += vertex;
-    return true;
 }
 
 std::vector<Path_rt>
 buildPath(
         const pgrouting::DirectedGraph &graph,
         pgrouting::DirectedGraph::V startIndex,
-        size_t totalVertices,
         const std::vector<Flow_t> &addedEdges,
         const std::vector<pgrouting::DirectedGraph::E> &flowIdToEdge) {
+    const size_t totalVertices = boost::num_vertices(graph.graph);
     std::vector<Path_rt> path;
     std::vector<pgrouting::DirectedGraph::E> traversalEdges = flowIdToEdge;
     std::vector<pgrouting::DirectedGraph::E> circuitEdges;
@@ -252,13 +251,6 @@ solveFlow(
     }
 }
 
-double
-solve_ChPPCost(const pgrouting::DirectedGraph &graph) {
-    std::vector<Flow_t> flowEdges;
-    std::vector<pgrouting::DirectedGraph::E> flowIdToEdge;
-    return solveFlow(graph, flowEdges, flowIdToEdge);
-}
-
 std::vector<Path_rt>
 solve_ChPP(
         const pgrouting::DirectedGraph &graph,
@@ -273,7 +265,6 @@ solve_ChPP(
     return buildPath(
             graph,
             startIndex,
-            boost::num_vertices(graph.graph),
             flowEdges,
             flowIdToEdge);
 }
@@ -283,7 +274,9 @@ solve_ChPP(
 std::vector<Path_rt>
 chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t) {
     std::vector<Path_rt> results;
-    auto minCost = solve_ChPPCost(digraph);
+    std::vector<Flow_t> flowEdges;
+    std::vector<pgrouting::DirectedGraph::E> flowIdToEdge;
+    auto minCost = solveFlow(digraph, flowEdges, flowIdToEdge);
     if (minCost < 0.0) return results;
     Path_rt edge = {};
     edge.node = edge.edge = -1;
