@@ -70,8 +70,8 @@ class ChinesePostmanSolver {
       ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
-     bool EulerCircuitDFS(V, std::vector<E>&, Identifiers<size_t>&, Identifiers<V>&);
-     void BuildResultGraph();
+     bool EulerCircuitDFS(V, const std::vector<E>&, std::vector<E>&, Identifiers<size_t>&, Identifiers<V>&);
+     void BuildResultGraph(const std::vector<E>&);
      void BuildResultPath(const std::vector<E>&);
      void setPathEdges(const std::vector<Flow_t>&, const std::vector<E>&);
      pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int>&, const std::vector<E>&);
@@ -91,10 +91,7 @@ class ChinesePostmanSolver {
      double m_cost{0};
      size_t total_vertices{0};
 
-     /** BGL edge descriptors: originals and the ones traversed twice */
-     std::vector<E> resultEdges;
-
-     /** vertex index -> indices into resultEdges */
+     /** vertex index -> indices into the traversal edges */
      std::vector<std::vector<size_t>> resultGraph;
 
      std::vector<Path_rt> resultPath;
