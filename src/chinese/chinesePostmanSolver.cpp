@@ -49,16 +49,15 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         const Graph &graph,
         int64_t start_vertex) :
     m_graph(&graph),
-    flowIdToEdge(),
     resultGraph(), edgeVisited(),
     vertexVisited(),
     circuitEdges(), resultPath() {
     pgassert(circuitEdges.empty());
-    pgassert(flowIdToEdge.empty());
 
     total_vertices = boost::num_vertices(graph.graph);
     startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
 
+    std::vector<E> flowIdToEdge;
     std::map<V, int> deg;
     auto es = boost::edges(graph.graph);
     for (auto eit = es.first; eit != es.second; ++eit) {
@@ -79,11 +78,11 @@ ChinesePostmanSolver::ChinesePostmanSolver(
 
     pgassert(circuitEdges.empty());
     try {
-        auto flowGraph = buildFlowGraph(deg);
+        auto flowGraph = buildFlowGraph(deg, flowIdToEdge);
         auto minAddedCost = flowGraph.MinCostMaxFlow();
         auto maxFlow = flowGraph.GetMaxFlow();
         m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
-        setPathEdges(flowGraph.GetFlowEdges());
+        setPathEdges(flowGraph.GetFlowEdges(), flowIdToEdge);
     } catch (...) {
         m_cost = -1;
         resultPath.clear();
@@ -91,7 +90,9 @@ ChinesePostmanSolver::ChinesePostmanSolver(
 }
 
 pgrouting::graph::PgrCostFlowGraph
-ChinesePostmanSolver::buildFlowGraph(const std::map<V, int> &deg) {
+ChinesePostmanSolver::buildFlowGraph(
+        const std::map<V, int> &deg,
+        const std::vector<E> &flowIdToEdge) {
     std::vector<CostFlow_t> flow_edges;
     pgrouting::graph::PgrCostFlowGraph::FlowCapacities sources;
     pgrouting::graph::PgrCostFlowGraph::FlowCapacities targets;
@@ -135,7 +136,9 @@ ChinesePostmanSolver::buildFlowGraph(const std::map<V, int> &deg) {
 }
 
 void
-ChinesePostmanSolver::setPathEdges(const std::vector<Flow_t> &addedEdges) {
+ChinesePostmanSolver::setPathEdges(
+        const std::vector<Flow_t> &addedEdges,
+        const std::vector<E> &flowIdToEdge) {
     pgassert(circuitEdges.empty());
     resultPath.clear();
     if (m_cost == -1) return;
