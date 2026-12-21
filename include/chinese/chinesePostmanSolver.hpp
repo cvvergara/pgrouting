@@ -92,7 +92,7 @@ class ChinesePostmanSolver {
      size_t total_vertices{0};
 
      /** BGL edge descriptors: originals and the ones traversed twice */
-     std::vector<E> originalEdges;
+     std::vector<E> flowIdToEdge;
      std::vector<E> resultEdges;
 
      /** vertex index -> indices into resultEdges */

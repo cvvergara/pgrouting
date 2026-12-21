@@ -49,12 +49,12 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         const Graph &graph,
         int64_t start_vertex) :
     m_graph(&graph),
-    originalEdges(),
+    flowIdToEdge(),
     resultGraph(), edgeVisited(),
     vertexVisited(),
     circuitEdges(), resultPath() {
     pgassert(circuitEdges.empty());
-    pgassert(originalEdges.empty());
+    pgassert(flowIdToEdge.empty());
 
     total_vertices = boost::num_vertices(graph.graph);
     startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
@@ -66,7 +66,7 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         if (cost(e) <= 0) continue;
 
         totalCost += cost(e);
-        originalEdges.push_back(e);
+        flowIdToEdge.push_back(e);
 
         deg[source(e)]++;
         deg[target(e)]--;
@@ -96,14 +96,14 @@ ChinesePostmanSolver::buildFlowGraph(const std::map<V, int> &deg) {
     pgrouting::graph::PgrCostFlowGraph::FlowCapacities sources;
     pgrouting::graph::PgrCostFlowGraph::FlowCapacities targets;
 
-    flow_edges.reserve(originalEdges.size());
+    flow_edges.reserve(flowIdToEdge.size());
 
     /* Real graph edges become flow edges:
      * flow on one of them means that edge must be traversed twice.
      */
-    for (const auto e : originalEdges) {
+    for (const auto e : flowIdToEdge) {
         CostFlow_t edge{};
-        /* The flow edge id is the index in originalEdges, so the flow
+        /* The flow edge id is the index in flowIdToEdge, so the flow
          * results can be mapped back to the exact parallel edge.
          */
         edge.edge_id = static_cast<int64_t>(flow_edges.size());
@@ -140,14 +140,14 @@ ChinesePostmanSolver::setPathEdges(const std::vector<Flow_t> &addedEdges) {
     resultPath.clear();
     if (m_cost == -1) return;
 
-    resultEdges = originalEdges;
+    resultEdges = flowIdToEdge;
     for (const auto &flow_t : addedEdges) {
         /* GetFlowEdges already excludes the internal super source and sink.
-         * The flow edge id is the index in originalEdges.
+         * The flow edge id is the index in flowIdToEdge.
          */
         pgassert(flow_t.edge >= 0);
-        pgassert(static_cast<size_t>(flow_t.edge) < originalEdges.size());
-        E e = originalEdges[static_cast<size_t>(flow_t.edge)];
+        pgassert(static_cast<size_t>(flow_t.edge) < flowIdToEdge.size());
+        E e = flowIdToEdge[static_cast<size_t>(flow_t.edge)];
         /* adding the extra traversals indicated by the flow */
         for (int64_t i = 0; i < flow_t.flow; ++i) resultEdges.push_back(e);
     }
