@@ -51,9 +51,7 @@ ChinesePostmanSolver::ChinesePostmanSolver(
     m_graph(&graph),
     resultGraph(), edgeVisited(),
     vertexVisited(),
-    circuitEdges(), resultPath() {
-    pgassert(circuitEdges.empty());
-
+    resultPath() {
     total_vertices = boost::num_vertices(graph.graph);
     startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
 
@@ -76,7 +74,6 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         return;
     }
 
-    pgassert(circuitEdges.empty());
     try {
         auto flowGraph = buildFlowGraph(deg, flowIdToEdge);
         auto minAddedCost = flowGraph.MinCostMaxFlow();
@@ -139,7 +136,7 @@ void
 ChinesePostmanSolver::setPathEdges(
         const std::vector<Flow_t> &addedEdges,
         const std::vector<E> &flowIdToEdge) {
-    pgassert(circuitEdges.empty());
+    std::vector<E> circuitEdges;
     resultPath.clear();
     if (m_cost == -1) return;
 
@@ -155,13 +152,11 @@ ChinesePostmanSolver::setPathEdges(
         for (int64_t i = 0; i < flow_t.flow; ++i) resultEdges.push_back(e);
     }
 
-    pgassert(circuitEdges.empty());
     BuildResultGraph();
 
-    pgassert(circuitEdges.empty());
     pgassert(edgeVisited.empty());
 
-    EulerCircuitDFS(startIndex);
+    EulerCircuitDFS(startIndex, circuitEdges);
 
     if (vertexVisited.size() != total_vertices) {
         resultPath.clear();
@@ -174,11 +169,11 @@ ChinesePostmanSolver::setPathEdges(
     }
     pgassert(!circuitEdges.empty());
 
-    BuildResultPath();
+    BuildResultPath(circuitEdges);
 }
 
 void
-ChinesePostmanSolver::BuildResultPath() {
+ChinesePostmanSolver::BuildResultPath(const std::vector<E> &circuitEdges) {
     if (circuitEdges.empty()) return;
     pgassert(resultPath.empty());
 
@@ -221,11 +216,11 @@ ChinesePostmanSolver::BuildResultPath() {
 // TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
 // Implement DFS without BGL for now
 bool
-ChinesePostmanSolver::EulerCircuitDFS(V vertex) {
+ChinesePostmanSolver::EulerCircuitDFS(V vertex, std::vector<E> &circuitEdges) {
     for (const auto e : resultGraph[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
-            EulerCircuitDFS(target(resultEdges[e]));
+            EulerCircuitDFS(target(resultEdges[e]), circuitEdges);
             circuitEdges.push_back(resultEdges[e]);
         }
     }

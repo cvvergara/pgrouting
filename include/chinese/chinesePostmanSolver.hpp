@@ -70,9 +70,9 @@ class ChinesePostmanSolver {
       ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
-     bool EulerCircuitDFS(V v);
+     bool EulerCircuitDFS(V, std::vector<E>&);
      void BuildResultGraph();
-     void BuildResultPath();
+     void BuildResultPath(const std::vector<E>&);
      void setPathEdges(const std::vector<Flow_t>&, const std::vector<E>&);
      pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int>&, const std::vector<E>&);
 
@@ -99,8 +99,6 @@ class ChinesePostmanSolver {
      Identifiers<size_t> edgeVisited;
      Identifiers<V> vertexVisited;
 
-     /** edges of the Euler circuit in reverse circuit order */
-     std::vector<E> circuitEdges;
      std::vector<Path_rt> resultPath;
 };
 
