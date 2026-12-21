@@ -212,7 +212,7 @@ buildFlowGraph(
 }
 
 double
-ChPPCostDirected(const pgrouting::DirectedGraph &graph) {
+solve_ChPPCost(const pgrouting::DirectedGraph &graph) {
     std::vector<pgrouting::DirectedGraph::E> flowIdToEdge;
     std::map<pgrouting::DirectedGraph::V, int> deg;
     double totalCost = 0;
@@ -343,7 +343,7 @@ ChinesePostmanSolver::ChinesePostmanSolver(
 std::vector<Path_rt>
 chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t) {
     std::vector<Path_rt> results;
-    auto minCost = ChPPCostDirected(digraph);
+    auto minCost = solve_ChPPCost(digraph);
     if (minCost < 0.0) return results;
     Path_rt edge = {};
     edge.node = edge.edge = -1;
