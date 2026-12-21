@@ -35,14 +35,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "c_types/path_rt.h"
 #include "cpp_common/base_graph.hpp"
-#include "cpp_common/identifiers.hpp"
 
 namespace pgrouting {
 namespace graph {
 class PgrCostFlowGraph;
 }
-
-struct Flow_t;
 
 namespace functions {
 
@@ -70,21 +67,10 @@ class ChinesePostmanSolver {
       ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
-     bool EulerCircuitDFS(
-             V,
-             const std::vector<E>&,
-             const std::vector<std::vector<size_t>>&,
-             std::vector<E>&,
-             Identifiers<size_t>&,
-             Identifiers<V>&);
-     void BuildResultPath(const std::vector<E>&);
-     void setPathEdges(const std::vector<Flow_t>&, const std::vector<E>&);
      pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int>&, const std::vector<E>&);
 
      int64_t as_flow_id(V descriptor) const { return static_cast<int64_t>(descriptor); }
-     int64_t node_id(V v) const { return (*m_graph)[v].id; }
      double cost(E e) const { return (*m_graph)[e].cost; }
-     int64_t edge_id(E e) const { return (*m_graph)[e].id; }
      V source(E e) const { return m_graph->source(e); }
      V target(E e) const { return m_graph->target(e); }
 

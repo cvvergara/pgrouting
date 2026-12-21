@@ -60,6 +60,112 @@ buildTraversalAdjacency(
     return traversalAdjacency;
 }
 
+std::vector<Path_rt>
+buildResultPath(
+        const pgrouting::DirectedGraph &graph,
+        pgrouting::DirectedGraph::V startIndex,
+        const std::vector<pgrouting::DirectedGraph::E> &circuitEdges) {
+    if (circuitEdges.empty()) return {};
+    std::vector<Path_rt> path;
+
+    /* The DFS appends the edges on backtracking, so the circuit is the
+     * reverse of that sequence.
+     */
+    pgrouting::DirectedGraph::V node = startIndex;
+    int64_t start_vid = graph[startIndex].id;
+    Path_rt newElement = {};
+    newElement.start_id = start_vid;
+    newElement.end_id = start_vid;
+    for (auto it = circuitEdges.rbegin(); it != circuitEdges.rend(); ++it) {
+        pgrouting::DirectedGraph::E e = *it;
+
+        newElement.node = graph[node].id;
+        newElement.edge = graph[e].id;
+        newElement.cost = graph[e].cost;
+        if (path.empty()) {
+            /* adding the first row because is a cycle */
+            newElement.agg_cost = 0.0;
+        } else {
+            newElement.agg_cost = path.back().agg_cost + path.back().cost;
+        }
+        path.push_back(newElement);
+        node = graph.target(e);
+    }
+    newElement.node = graph[node].id;
+    newElement.edge = -1;
+    newElement.cost = 0;
+    if (path.empty()) {
+        newElement.agg_cost = 0.0;
+    } else {
+        newElement.agg_cost = path.back().agg_cost + path.back().cost;
+    }
+    path.push_back(newElement);
+    return path;
+}
+
+// perform DFS approach to generate Euler circuit
+// TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
+// Implement DFS without BGL for now
+bool
+eulerCircuitDFS(
+        const pgrouting::DirectedGraph &graph,
+        pgrouting::DirectedGraph::V vertex,
+        const std::vector<pgrouting::DirectedGraph::E> &traversalEdges,
+        const std::vector<std::vector<size_t>> &traversalAdjacency,
+        std::vector<pgrouting::DirectedGraph::E> &circuitEdges,
+        Identifiers<size_t> &edgeVisited,
+        Identifiers<pgrouting::DirectedGraph::V> &vertexVisited) {
+    for (const auto e : traversalAdjacency[vertex]) {
+        if (!edgeVisited.has(e)) {
+            edgeVisited += e;
+            eulerCircuitDFS(
+                    graph, graph.target(traversalEdges[e]), traversalEdges,
+                    traversalAdjacency, circuitEdges, edgeVisited, vertexVisited);
+            circuitEdges.push_back(traversalEdges[e]);
+        }
+    }
+    vertexVisited += vertex;
+    return true;
+}
+
+std::vector<Path_rt>
+buildPath(
+        const pgrouting::DirectedGraph &graph,
+        pgrouting::DirectedGraph::V startIndex,
+        size_t totalVertices,
+        const std::vector<Flow_t> &addedEdges,
+        const std::vector<pgrouting::DirectedGraph::E> &flowIdToEdge) {
+    std::vector<Path_rt> path;
+    std::vector<pgrouting::DirectedGraph::E> traversalEdges = flowIdToEdge;
+    std::vector<pgrouting::DirectedGraph::E> circuitEdges;
+    Identifiers<size_t> edgeVisited;
+    Identifiers<pgrouting::DirectedGraph::V> vertexVisited;
+
+    for (const auto &flow_t : addedEdges) {
+        /* GetFlowEdges already excludes the internal super source and sink.
+         * The flow edge id is the index in flowIdToEdge.
+         */
+        pgassert(flow_t.edge >= 0);
+        pgassert(static_cast<size_t>(flow_t.edge) < flowIdToEdge.size());
+        pgrouting::DirectedGraph::E e = flowIdToEdge[static_cast<size_t>(flow_t.edge)];
+        /* adding the extra traversals indicated by the flow */
+        for (int64_t i = 0; i < flow_t.flow; ++i) traversalEdges.push_back(e);
+    }
+
+    auto traversalAdjacency = buildTraversalAdjacency(graph, traversalEdges);
+
+    eulerCircuitDFS(
+            graph, startIndex, traversalEdges, traversalAdjacency,
+            circuitEdges, edgeVisited, vertexVisited);
+
+    if (vertexVisited.size() != totalVertices) return path;
+    /* An Euler circuit must use every edge */
+    if (edgeVisited.size() != traversalEdges.size()) return path;
+    pgassert(!circuitEdges.empty());
+
+    return buildResultPath(graph, startIndex, circuitEdges);
+}
+
 }  // namespace
 
 ChinesePostmanSolver::ChinesePostmanSolver(
@@ -94,7 +200,11 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         auto minAddedCost = flowGraph.MinCostMaxFlow();
         auto maxFlow = flowGraph.GetMaxFlow();
         m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
-        setPathEdges(flowGraph.GetFlowEdges(), flowIdToEdge);
+        if (m_cost != -1) {
+            resultPath = buildPath(
+                    graph, startIndex, total_vertices,
+                    flowGraph.GetFlowEdges(), flowIdToEdge);
+        }
     } catch (...) {
         m_cost = -1;
         resultPath.clear();
@@ -145,112 +255,6 @@ ChinesePostmanSolver::buildFlowGraph(
     }
 
     return pgrouting::graph::PgrCostFlowGraph(flow_edges, sources, targets);
-}
-
-void
-ChinesePostmanSolver::setPathEdges(
-        const std::vector<Flow_t> &addedEdges,
-        const std::vector<E> &flowIdToEdge) {
-    std::vector<E> traversalEdges = flowIdToEdge;
-    std::vector<E> circuitEdges;
-    Identifiers<size_t> edgeVisited;
-    Identifiers<V> vertexVisited;
-    resultPath.clear();
-    if (m_cost == -1) return;
-
-    for (const auto &flow_t : addedEdges) {
-        /* GetFlowEdges already excludes the internal super source and sink.
-         * The flow edge id is the index in flowIdToEdge.
-         */
-        pgassert(flow_t.edge >= 0);
-        pgassert(static_cast<size_t>(flow_t.edge) < flowIdToEdge.size());
-        E e = flowIdToEdge[static_cast<size_t>(flow_t.edge)];
-        /* adding the extra traversals indicated by the flow */
-        for (int64_t i = 0; i < flow_t.flow; ++i) traversalEdges.push_back(e);
-    }
-
-    auto traversalAdjacency = buildTraversalAdjacency(*m_graph, traversalEdges);
-
-    EulerCircuitDFS(
-            startIndex, traversalEdges, traversalAdjacency,
-            circuitEdges, edgeVisited, vertexVisited);
-
-    if (vertexVisited.size() != total_vertices) {
-        resultPath.clear();
-        return;
-    }
-    /* An Euler circuit must use every edge */
-    if (edgeVisited.size() != traversalEdges.size()) {
-        resultPath.clear();
-        return;
-    }
-    pgassert(!circuitEdges.empty());
-
-    BuildResultPath(circuitEdges);
-}
-
-void
-ChinesePostmanSolver::BuildResultPath(const std::vector<E> &circuitEdges) {
-    if (circuitEdges.empty()) return;
-    pgassert(resultPath.empty());
-
-    /* The DFS appends the edges on backtracking, so the circuit is the
-     * reverse of that sequence.
-     */
-    V node = startIndex;
-    int64_t start_vid = node_id(startIndex);
-    Path_rt newElement = {};
-    newElement.start_id = start_vid;
-    newElement.end_id = start_vid;
-    for (auto it = circuitEdges.rbegin(); it != circuitEdges.rend(); ++it) {
-        E e = *it;
-
-        newElement.node = node_id(node);
-        newElement.edge = edge_id(e);
-        newElement.cost = cost(e);
-        if (resultPath.empty()) {
-            /* adding the first row because is a cycle */
-            newElement.agg_cost = 0.0;
-        } else {
-            newElement.agg_cost = resultPath.back().agg_cost + resultPath.back().cost;
-        }
-        resultPath.push_back(newElement);
-        node = target(e);
-    }
-    newElement.node = node_id(node);
-    newElement.edge = -1;
-    newElement.cost = 0;
-    if (resultPath.empty()) {
-        newElement.agg_cost = 0.0;
-    } else {
-        newElement.agg_cost =
-            resultPath.back().agg_cost + resultPath.back().cost;
-    }
-    resultPath.push_back(newElement);
-}
-
-// perform DFS approach to generate Euler circuit
-// TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
-// Implement DFS without BGL for now
-bool
-ChinesePostmanSolver::EulerCircuitDFS(
-        V vertex,
-        const std::vector<E> &traversalEdges,
-        const std::vector<std::vector<size_t>> &traversalAdjacency,
-        std::vector<E> &circuitEdges,
-        Identifiers<size_t> &edgeVisited,
-        Identifiers<V> &vertexVisited) {
-    for (const auto e : traversalAdjacency[vertex]) {
-        if (!edgeVisited.has(e)) {
-            edgeVisited += e;
-            EulerCircuitDFS(
-                    target(traversalEdges[e]), traversalEdges, traversalAdjacency,
-                    circuitEdges, edgeVisited, vertexVisited);
-            circuitEdges.push_back(traversalEdges[e]);
-        }
-    }
-    vertexVisited += vertex;
-    return true;
 }
 
 std::vector<Path_rt>
