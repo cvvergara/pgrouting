@@ -38,45 +38,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 namespace pgrouting {
 namespace functions {
 
-class ChinesePostmanSolver {
-    using Graph = pgrouting::DirectedGraph;
-    using V = Graph::V;
-    using E = Graph::E;
-
- public:
-     explicit ChinesePostmanSolver(const Graph&, int64_t);
-
-     double DirectedChPP() const {
-         return m_cost;
-     }
-
-     std::vector<Path_rt> GetPathEdges() const {
-         return resultPath;
-     }
-
-      ~ChinesePostmanSolver() = default;
-
-      ChinesePostmanSolver(const ChinesePostmanSolver&) = delete;
-      ChinesePostmanSolver& operator=(const ChinesePostmanSolver&) = delete;
-      ChinesePostmanSolver(ChinesePostmanSolver&&) = delete;
-      ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
-
- private:
-     double cost(E e) const { return (*m_graph)[e].cost; }
-     V source(E e) const { return m_graph->source(e); }
-     V target(E e) const { return m_graph->target(e); }
-
- private:
-     const Graph *m_graph{nullptr};
-     int64_t totalDeg{0};
-     double totalCost{0};
-     V startIndex{0};
-     double m_cost{0};
-     size_t total_vertices{0};
-
-     std::vector<Path_rt> resultPath;
-};
-
 std::vector<Path_rt>
 chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t vertex);
 

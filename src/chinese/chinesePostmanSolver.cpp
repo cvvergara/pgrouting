@@ -284,54 +284,6 @@ solve_ChPP(
 
 }  // namespace
 
-ChinesePostmanSolver::ChinesePostmanSolver(
-        const Graph &graph,
-        int64_t start_vertex) :
-    m_graph(&graph),
-    resultPath() {
-    total_vertices = boost::num_vertices(graph.graph);
-    startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
-
-    std::vector<E> flowIdToEdge;
-    std::map<V, int> deg;
-    auto es = boost::edges(graph.graph);
-    for (auto eit = es.first; eit != es.second; ++eit) {
-        E e = *eit;
-        if (cost(e) <= 0) continue;
-
-        totalCost += cost(e);
-        flowIdToEdge.push_back(e);
-
-        deg[source(e)]++;
-        deg[target(e)]--;
-    }
-
-    if (deg.empty()) {
-        m_cost = -1;
-        return;
-    }
-
-    totalDeg = 0;
-    for (const auto &d : deg) {
-        if (d.second > 0) totalDeg += d.second;
-    }
-
-    try {
-        auto flowGraph = buildFlowGraph(graph, deg, flowIdToEdge);
-        auto minAddedCost = flowGraph.MinCostMaxFlow();
-        auto maxFlow = flowGraph.GetMaxFlow();
-        m_cost = (maxFlow == totalDeg)? minAddedCost + totalCost : -1.0;
-        if (m_cost != -1) {
-            resultPath = buildPath(
-                    graph, startIndex, total_vertices,
-                    flowGraph.GetFlowEdges(), flowIdToEdge);
-        }
-    } catch (...) {
-        m_cost = -1;
-        resultPath.clear();
-    }
-}
-
 std::vector<Path_rt>
 chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t) {
     std::vector<Path_rt> results;
