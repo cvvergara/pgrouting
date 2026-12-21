@@ -49,7 +49,6 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         const Graph &graph,
         int64_t start_vertex) :
     m_graph(&graph),
-    resultGraph(),
     resultPath() {
     total_vertices = boost::num_vertices(graph.graph);
     startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
@@ -153,9 +152,11 @@ ChinesePostmanSolver::setPathEdges(
         for (int64_t i = 0; i < flow_t.flow; ++i) traversalEdges.push_back(e);
     }
 
-    BuildResultGraph(traversalEdges);
+    auto traversalAdjacency = buildTraversalAdjacency(traversalEdges);
 
-    EulerCircuitDFS(startIndex, traversalEdges, circuitEdges, edgeVisited, vertexVisited);
+    EulerCircuitDFS(
+            startIndex, traversalEdges, traversalAdjacency,
+            circuitEdges, edgeVisited, vertexVisited);
 
     if (vertexVisited.size() != total_vertices) {
         resultPath.clear();
@@ -218,13 +219,16 @@ bool
 ChinesePostmanSolver::EulerCircuitDFS(
         V vertex,
         const std::vector<E> &traversalEdges,
+        const std::vector<std::vector<size_t>> &traversalAdjacency,
         std::vector<E> &circuitEdges,
         Identifiers<size_t> &edgeVisited,
         Identifiers<V> &vertexVisited) {
-    for (const auto e : resultGraph[vertex]) {
+    for (const auto e : traversalAdjacency[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
-            EulerCircuitDFS(target(traversalEdges[e]), traversalEdges, circuitEdges, edgeVisited, vertexVisited);
+            EulerCircuitDFS(
+                    target(traversalEdges[e]), traversalEdges, traversalAdjacency,
+                    circuitEdges, edgeVisited, vertexVisited);
             circuitEdges.push_back(traversalEdges[e]);
         }
     }
@@ -232,16 +236,15 @@ ChinesePostmanSolver::EulerCircuitDFS(
     return true;
 }
 
-void
-ChinesePostmanSolver::BuildResultGraph(const std::vector<E> &traversalEdges) {
-    pgassert(resultGraph.empty());
-    resultGraph.clear();
-    resultGraph.resize(total_vertices);
+std::vector<std::vector<size_t>>
+ChinesePostmanSolver::buildTraversalAdjacency(const std::vector<E> &traversalEdges) const {
+    std::vector<std::vector<size_t>> traversalAdjacency(total_vertices);
     size_t e_id(0);
     for (const auto e : traversalEdges) {
-        resultGraph[source(e)].push_back(e_id);
+        traversalAdjacency[source(e)].push_back(e_id);
         ++e_id;
     }
+    return traversalAdjacency;
 }
 
 std::vector<Path_rt>

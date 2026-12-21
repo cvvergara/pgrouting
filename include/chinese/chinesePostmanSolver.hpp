@@ -70,10 +70,16 @@ class ChinesePostmanSolver {
       ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
-     bool EulerCircuitDFS(V, const std::vector<E>&, std::vector<E>&, Identifiers<size_t>&, Identifiers<V>&);
-     void BuildResultGraph(const std::vector<E>&);
+     bool EulerCircuitDFS(
+             V,
+             const std::vector<E>&,
+             const std::vector<std::vector<size_t>>&,
+             std::vector<E>&,
+             Identifiers<size_t>&,
+             Identifiers<V>&);
      void BuildResultPath(const std::vector<E>&);
      void setPathEdges(const std::vector<Flow_t>&, const std::vector<E>&);
+     std::vector<std::vector<size_t>> buildTraversalAdjacency(const std::vector<E>&) const;
      pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int>&, const std::vector<E>&);
 
      int64_t as_flow_id(V descriptor) const { return static_cast<int64_t>(descriptor); }
@@ -90,9 +96,6 @@ class ChinesePostmanSolver {
      V startIndex{0};
      double m_cost{0};
      size_t total_vertices{0};
-
-     /** vertex index -> indices into the traversal edges */
-     std::vector<std::vector<size_t>> resultGraph;
 
      std::vector<Path_rt> resultPath;
 };
