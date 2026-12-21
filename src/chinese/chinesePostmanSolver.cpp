@@ -50,7 +50,6 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         int64_t start_vertex) :
     m_graph(&graph),
     resultGraph(), edgeVisited(),
-    vertexVisited(),
     resultPath() {
     total_vertices = boost::num_vertices(graph.graph);
     startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
@@ -137,6 +136,7 @@ ChinesePostmanSolver::setPathEdges(
         const std::vector<Flow_t> &addedEdges,
         const std::vector<E> &flowIdToEdge) {
     std::vector<E> circuitEdges;
+    Identifiers<V> vertexVisited;
     resultPath.clear();
     if (m_cost == -1) return;
 
@@ -156,7 +156,7 @@ ChinesePostmanSolver::setPathEdges(
 
     pgassert(edgeVisited.empty());
 
-    EulerCircuitDFS(startIndex, circuitEdges);
+    EulerCircuitDFS(startIndex, circuitEdges, vertexVisited);
 
     if (vertexVisited.size() != total_vertices) {
         resultPath.clear();
@@ -216,11 +216,14 @@ ChinesePostmanSolver::BuildResultPath(const std::vector<E> &circuitEdges) {
 // TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
 // Implement DFS without BGL for now
 bool
-ChinesePostmanSolver::EulerCircuitDFS(V vertex, std::vector<E> &circuitEdges) {
+ChinesePostmanSolver::EulerCircuitDFS(
+        V vertex,
+        std::vector<E> &circuitEdges,
+        Identifiers<V> &vertexVisited) {
     for (const auto e : resultGraph[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
-            EulerCircuitDFS(target(resultEdges[e]), circuitEdges);
+            EulerCircuitDFS(target(resultEdges[e]), circuitEdges, vertexVisited);
             circuitEdges.push_back(resultEdges[e]);
         }
     }
