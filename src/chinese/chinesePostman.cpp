@@ -45,7 +45,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 namespace pgrouting {
 namespace functions {
 
-PgrDirectedChPPGraph::PgrDirectedChPPGraph(
+ChinesePostmanSolver::ChinesePostmanSolver(
         const Graph &graph,
         int64_t start_vertex) :
     m_graph(&graph),
@@ -91,7 +91,7 @@ PgrDirectedChPPGraph::PgrDirectedChPPGraph(
 }
 
 pgrouting::graph::PgrCostFlowGraph
-PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
+ChinesePostmanSolver::buildFlowGraph(const std::map<V, int> &deg) {
     std::vector<CostFlow_t> flow_edges;
     pgrouting::graph::PgrCostFlowGraph::FlowCapacities sources;
     pgrouting::graph::PgrCostFlowGraph::FlowCapacities targets;
@@ -135,7 +135,7 @@ PgrDirectedChPPGraph::buildFlowGraph(const std::map<V, int> &deg) {
 }
 
 void
-PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
+ChinesePostmanSolver::setPathEdges(const std::vector<Flow_t> &addedEdges) {
     pgassert(circuitEdges.empty());
     resultPath.clear();
     if (m_cost == -1) return;
@@ -175,7 +175,7 @@ PgrDirectedChPPGraph::setPathEdges(const std::vector<Flow_t> &addedEdges) {
 }
 
 void
-PgrDirectedChPPGraph::BuildResultPath() {
+ChinesePostmanSolver::BuildResultPath() {
     if (circuitEdges.empty()) return;
     pgassert(resultPath.empty());
 
@@ -218,7 +218,7 @@ PgrDirectedChPPGraph::BuildResultPath() {
 // TODO(mg) find suitable API in BGL, maybe DfsVisitor will work.
 // Implement DFS without BGL for now
 bool
-PgrDirectedChPPGraph::EulerCircuitDFS(V vertex) {
+ChinesePostmanSolver::EulerCircuitDFS(V vertex) {
     for (const auto e : resultGraph[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
@@ -231,7 +231,7 @@ PgrDirectedChPPGraph::EulerCircuitDFS(V vertex) {
 }
 
 void
-PgrDirectedChPPGraph::BuildResultGraph() {
+ChinesePostmanSolver::BuildResultGraph() {
     pgassert(resultGraph.empty());
     resultGraph.clear();
     resultGraph.resize(total_vertices);
@@ -245,7 +245,7 @@ PgrDirectedChPPGraph::BuildResultGraph() {
 std::vector<Path_rt>
 chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t vertex) {
     std::vector<Path_rt> results;
-    pgrouting::functions::PgrDirectedChPPGraph fn(digraph, vertex);
+    pgrouting::functions::ChinesePostmanSolver fn(digraph, vertex);
     auto minCost = fn.DirectedChPP();
     if (minCost < 0.0) return results;
     Path_rt edge = {};
@@ -257,7 +257,7 @@ chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t vertex) {
 
 std::vector<Path_rt>
 chinesePostman(pgrouting::DirectedGraph &digraph, int64_t vertex) {
-    pgrouting::functions::PgrDirectedChPPGraph fn(digraph, vertex);
+    pgrouting::functions::ChinesePostmanSolver fn(digraph, vertex);
     fn.DirectedChPP();
     return fn.GetPathEdges();
 }

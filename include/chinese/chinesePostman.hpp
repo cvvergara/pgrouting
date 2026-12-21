@@ -47,13 +47,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 namespace pgrouting {
 namespace functions {
 
-class PgrDirectedChPPGraph {
+class ChinesePostmanSolver {
     using Graph = pgrouting::DirectedGraph;
     using V = Graph::V;
     using E = Graph::E;
 
  public:
-     explicit PgrDirectedChPPGraph(const Graph&, int64_t);
+     explicit ChinesePostmanSolver(const Graph&, int64_t);
 
      double DirectedChPP() const {
          return m_cost;
@@ -63,12 +63,12 @@ class PgrDirectedChPPGraph {
          return resultPath;
      }
 
-      ~PgrDirectedChPPGraph() = default;
+      ~ChinesePostmanSolver() = default;
 
-      PgrDirectedChPPGraph(const PgrDirectedChPPGraph&) = delete;
-      PgrDirectedChPPGraph& operator=(const PgrDirectedChPPGraph&) = delete;
-      PgrDirectedChPPGraph(PgrDirectedChPPGraph&&) = delete;
-      PgrDirectedChPPGraph& operator=(PgrDirectedChPPGraph&&) = delete;
+      ChinesePostmanSolver(const ChinesePostmanSolver&) = delete;
+      ChinesePostmanSolver& operator=(const ChinesePostmanSolver&) = delete;
+      ChinesePostmanSolver(ChinesePostmanSolver&&) = delete;
+      ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
      bool EulerCircuitDFS(V v);
