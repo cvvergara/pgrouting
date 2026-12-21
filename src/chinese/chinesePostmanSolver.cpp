@@ -1,5 +1,5 @@
 /*PGR-GNU*****************************************************************
-File: chinesePostman.hpp
+File: chinesePostmanSolver.cpp
 
 Copyright (c) 2015-2026 pgRouting developers
 Mail: project@pgrouting.org
@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
  ********************************************************************PGR-GNU*/
 
-#include "chinese/chinesePostman.hpp"
+#include "chinese/chinesePostmanSolver.hpp"
 
 #include <map>
 #include <vector>

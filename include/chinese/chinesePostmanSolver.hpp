@@ -1,5 +1,5 @@
 /*PGR-GNU*****************************************************************
-File: chinesePostman.hpp
+File: chinesePostmanSolver.hpp
 
 Copyright (c) 2015-2026 pgRouting developers
 Mail: project@pgrouting.org
@@ -25,8 +25,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
  ********************************************************************PGR-GNU*/
 
-#ifndef INCLUDE_CHINESE_CHINESEPOSTMAN_HPP_
-#define INCLUDE_CHINESE_CHINESEPOSTMAN_HPP_
+#ifndef INCLUDE_CHINESE_CHINESEPOSTMANSOLVER_HPP_
+#define INCLUDE_CHINESE_CHINESEPOSTMANSOLVER_HPP_
 #pragma once
 
 #include <map>
@@ -115,4 +115,4 @@ chinesePostman(pgrouting::DirectedGraph &digraph, int64_t vertex);
 }  // namespace functions
 }  // namespace pgrouting
 
-#endif  // INCLUDE_CHINESE_CHINESEPOSTMAN_HPP_
+#endif  // INCLUDE_CHINESE_CHINESEPOSTMANSOLVER_HPP_
