@@ -49,7 +49,7 @@ ChinesePostmanSolver::ChinesePostmanSolver(
         const Graph &graph,
         int64_t start_vertex) :
     m_graph(&graph),
-    resultGraph(), edgeVisited(),
+    resultGraph(),
     resultPath() {
     total_vertices = boost::num_vertices(graph.graph);
     startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : V{0};
@@ -136,6 +136,7 @@ ChinesePostmanSolver::setPathEdges(
         const std::vector<Flow_t> &addedEdges,
         const std::vector<E> &flowIdToEdge) {
     std::vector<E> circuitEdges;
+    Identifiers<size_t> edgeVisited;
     Identifiers<V> vertexVisited;
     resultPath.clear();
     if (m_cost == -1) return;
@@ -154,9 +155,7 @@ ChinesePostmanSolver::setPathEdges(
 
     BuildResultGraph();
 
-    pgassert(edgeVisited.empty());
-
-    EulerCircuitDFS(startIndex, circuitEdges, vertexVisited);
+    EulerCircuitDFS(startIndex, circuitEdges, edgeVisited, vertexVisited);
 
     if (vertexVisited.size() != total_vertices) {
         resultPath.clear();
@@ -219,11 +218,12 @@ bool
 ChinesePostmanSolver::EulerCircuitDFS(
         V vertex,
         std::vector<E> &circuitEdges,
+        Identifiers<size_t> &edgeVisited,
         Identifiers<V> &vertexVisited) {
     for (const auto e : resultGraph[vertex]) {
         if (!edgeVisited.has(e)) {
             edgeVisited += e;
-            EulerCircuitDFS(target(resultEdges[e]), circuitEdges, vertexVisited);
+            EulerCircuitDFS(target(resultEdges[e]), circuitEdges, edgeVisited, vertexVisited);
             circuitEdges.push_back(resultEdges[e]);
         }
     }

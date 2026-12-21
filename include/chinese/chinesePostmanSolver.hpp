@@ -70,7 +70,7 @@ class ChinesePostmanSolver {
       ChinesePostmanSolver& operator=(ChinesePostmanSolver&&) = delete;
 
  private:
-     bool EulerCircuitDFS(V, std::vector<E>&, Identifiers<V>&);
+     bool EulerCircuitDFS(V, std::vector<E>&, Identifiers<size_t>&, Identifiers<V>&);
      void BuildResultGraph();
      void BuildResultPath(const std::vector<E>&);
      void setPathEdges(const std::vector<Flow_t>&, const std::vector<E>&);
@@ -96,7 +96,6 @@ class ChinesePostmanSolver {
 
      /** vertex index -> indices into resultEdges */
      std::vector<std::vector<size_t>> resultGraph;
-     Identifiers<size_t> edgeVisited;
 
      std::vector<Path_rt> resultPath;
 };
