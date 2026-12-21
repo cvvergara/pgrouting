@@ -79,7 +79,6 @@ class ChinesePostmanSolver {
              Identifiers<V>&);
      void BuildResultPath(const std::vector<E>&);
      void setPathEdges(const std::vector<Flow_t>&, const std::vector<E>&);
-     std::vector<std::vector<size_t>> buildTraversalAdjacency(const std::vector<E>&) const;
      pgrouting::graph::PgrCostFlowGraph buildFlowGraph(const std::map<V, int>&, const std::vector<E>&);
 
      int64_t as_flow_id(V descriptor) const { return static_cast<int64_t>(descriptor); }

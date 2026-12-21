@@ -45,6 +45,23 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 namespace pgrouting {
 namespace functions {
 
+namespace {
+
+std::vector<std::vector<size_t>>
+buildTraversalAdjacency(
+        const pgrouting::DirectedGraph &graph,
+        const std::vector<pgrouting::DirectedGraph::E> &traversalEdges) {
+    std::vector<std::vector<size_t>> traversalAdjacency(boost::num_vertices(graph.graph));
+    size_t e_id(0);
+    for (const auto e : traversalEdges) {
+        traversalAdjacency[graph.source(e)].push_back(e_id);
+        ++e_id;
+    }
+    return traversalAdjacency;
+}
+
+}  // namespace
+
 ChinesePostmanSolver::ChinesePostmanSolver(
         const Graph &graph,
         int64_t start_vertex) :
@@ -152,7 +169,7 @@ ChinesePostmanSolver::setPathEdges(
         for (int64_t i = 0; i < flow_t.flow; ++i) traversalEdges.push_back(e);
     }
 
-    auto traversalAdjacency = buildTraversalAdjacency(traversalEdges);
+    auto traversalAdjacency = buildTraversalAdjacency(*m_graph, traversalEdges);
 
     EulerCircuitDFS(
             startIndex, traversalEdges, traversalAdjacency,
@@ -234,17 +251,6 @@ ChinesePostmanSolver::EulerCircuitDFS(
     }
     vertexVisited += vertex;
     return true;
-}
-
-std::vector<std::vector<size_t>>
-ChinesePostmanSolver::buildTraversalAdjacency(const std::vector<E> &traversalEdges) const {
-    std::vector<std::vector<size_t>> traversalAdjacency(total_vertices);
-    size_t e_id(0);
-    for (const auto e : traversalEdges) {
-        traversalAdjacency[source(e)].push_back(e_id);
-        ++e_id;
-    }
-    return traversalAdjacency;
 }
 
 std::vector<Path_rt>
