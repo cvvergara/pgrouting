@@ -246,6 +246,50 @@ ChPPCostDirected(const pgrouting::DirectedGraph &graph) {
     }
 }
 
+std::vector<Path_rt>
+solve_ChPP(
+        const pgrouting::DirectedGraph &graph,
+        int64_t start_vertex) {
+    std::vector<pgrouting::DirectedGraph::E> flowIdToEdge;
+    std::map<pgrouting::DirectedGraph::V, int> deg;
+
+    auto startIndex = graph.has_vertex(start_vertex)? graph.get_V(start_vertex) : pgrouting::DirectedGraph::V{0};
+
+    auto es = boost::edges(graph.graph);
+    for (auto eit = es.first; eit != es.second; ++eit) {
+        pgrouting::DirectedGraph::E e = *eit;
+        if (graph[e].cost <= 0) continue;
+
+        flowIdToEdge.push_back(e);
+
+        deg[graph.source(e)]++;
+        deg[graph.target(e)]--;
+    }
+
+    if (deg.empty()) return {};
+
+    int64_t totalDeg = 0;
+    for (const auto &d : deg) {
+        if (d.second > 0) totalDeg += d.second;
+    }
+
+    try {
+        auto flowGraph = buildFlowGraph(graph, deg, flowIdToEdge);
+        flowGraph.MinCostMaxFlow();
+        auto maxFlow = flowGraph.GetMaxFlow();
+        if (maxFlow != totalDeg) return {};
+
+        return buildPath(
+                graph,
+                startIndex,
+                boost::num_vertices(graph.graph),
+                flowGraph.GetFlowEdges(),
+                flowIdToEdge);
+    } catch (...) {
+        return {};
+    }
+}
+
 }  // namespace
 
 ChinesePostmanSolver::ChinesePostmanSolver(
@@ -310,9 +354,7 @@ chinesePostmanMinCost(pgrouting::DirectedGraph &digraph, int64_t) {
 
 std::vector<Path_rt>
 chinesePostman(pgrouting::DirectedGraph &digraph, int64_t vertex) {
-    pgrouting::functions::ChinesePostmanSolver fn(digraph, vertex);
-    fn.DirectedChPP();
-    return fn.GetPathEdges();
+    return solve_ChPP(digraph, vertex);
 }
 
 }  // namespace functions
