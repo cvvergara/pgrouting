@@ -27,18 +27,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "chinese/chinesePostmanSolver.hpp"
 
+#include <cstdint>
+#include <limits>
 #include <map>
 #include <vector>
-#include <utility>
-#include <limits>
-#include <stack>
-#include <cstdint>
 
 #include "max_flow/minCostMaxFlow.hpp"
-#include "c_types/path_rt.h"
-#include "cpp_common/base_graph.hpp"
-#include "cpp_common/flow_t.hpp"
 #include "cpp_common/assert.hpp"
+#include "cpp_common/flow_t.hpp"
 #include "cpp_common/identifiers.hpp"
 
 
